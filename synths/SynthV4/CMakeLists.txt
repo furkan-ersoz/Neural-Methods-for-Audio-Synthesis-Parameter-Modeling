@@ -1,0 +1,69 @@
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+enable_testing()
+
+set(SSV4_SCHEMA ${CMAKE_CURRENT_SOURCE_DIR}/schema/synth_v4.json)
+set(SSV4_GENERATOR ${CMAKE_CURRENT_SOURCE_DIR}/schema/generate_params.py)
+set(SSV4_GENERATED ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_custom_command(
+        OUTPUT ${SSV4_GENERATED}/Params.gen.h
+        COMMAND ${Python3_EXECUTABLE} ${SSV4_GENERATOR} ${SSV4_SCHEMA} ${SSV4_GENERATED}/Params.gen.h
+        COMMAND ${CMAKE_COMMAND} -E touch ${SSV4_GENERATED}/Params.gen.h
+        DEPENDS ${SSV4_SCHEMA} ${SSV4_GENERATOR}
+        VERBATIM)
+
+# ─── Motor (JUCE'siz) ───────────────────────────────────────────────────────
+add_library(SynthV4Engine STATIC
+        ${SSV4_GENERATED}/Params.gen.h
+        Engine/ParamCodec.cpp
+        Engine/SynthEngine.cpp)
+target_include_directories(SynthV4Engine PUBLIC Engine ${SSV4_GENERATED})
+target_compile_features(SynthV4Engine PUBLIC cxx_std_17)
+target_compile_options(SynthV4Engine PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
+
+# ─── Plugin ─────────────────────────────────────────────────────────────────
+juce_add_plugin(SynthV4Plugin
+        PRODUCT_NAME "SynthV4"
+        PLUGIN_NAME "SynthV4"
+        COMPANY_NAME "SmartSynth"
+        BUNDLE_ID com.smartsynth.synthv4
+        PLUGIN_MANUFACTURER_CODE Smsy
+        PLUGIN_CODE SsV4
+        FORMATS VST3 AU Standalone
+        IS_SYNTH TRUE
+        NEEDS_MIDI_INPUT TRUE
+        VST3_CATEGORIES Instrument Synth
+        AU_MAIN_TYPE kAudioUnitType_MusicDevice
+        COPY_PLUGIN_AFTER_BUILD TRUE)
+target_sources(SynthV4Plugin PRIVATE Plugin/PluginProcessor.cpp)
+target_include_directories(SynthV4Plugin PUBLIC Plugin)
+target_compile_definitions(SynthV4Plugin PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(SynthV4Plugin
+        PRIVATE juce::juce_audio_utils
+        PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+# ─── Testler ────────────────────────────────────────────────────────────────
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp)
+target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
+
+add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp)
+target_link_libraries(SynthV4PluginTests PRIVATE SynthV4Plugin)
+target_include_directories(SynthV4PluginTests PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,INCLUDE_DIRECTORIES>)
+target_compile_definitions(SynthV4PluginTests PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,COMPILE_DEFINITIONS>)
+
+juce_add_console_app(SynthV4HostTests)
+target_sources(SynthV4HostTests PRIVATE Tests/TestMain.cpp Tests/HostTests.cpp)
+target_link_libraries(SynthV4HostTests PRIVATE SynthV4Engine juce::juce_audio_processors)
+get_target_property(SSV4_VST3_BUNDLE SynthV4Plugin_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
+target_compile_definitions(SynthV4HostTests PRIVATE
+        JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+        SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
+add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
+
+foreach(group Params Engine)
+    add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
+endforeach()
+add_test(NAME Plugin COMMAND SynthV4PluginTests)
+add_test(NAME Host COMMAND SynthV4HostTests)

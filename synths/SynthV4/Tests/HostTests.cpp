@@ -1,0 +1,39 @@
+// Loads the built VST3 bundle the way a DAW does.
+#include "ParamCodec.h"
+#include "TestFramework.h"
+#include <juce_audio_processors/juce_audio_processors.h>
+
+using namespace ssv4;
+
+TEST(Host, vst3LoadsWithEveryParameter) {
+    juce::ScopedJuceInitialiser_GUI gui;
+    juce::VST3PluginFormat format;
+    juce::OwnedArray<juce::PluginDescription> found;
+    format.findAllTypesForFile(found, SSV4_VST3_PATH);
+    CHECK_EQ(found.size(), 1);
+    if (found.isEmpty()) return;
+    CHECK(found[0]->isInstrument);
+    CHECK_EQ(found[0]->name.toStdString(), std::string("SynthV4"));
+
+    juce::String error;
+    auto plugin = format.createInstanceFromDescription(*found[0], 48000.0, 256, error);
+    CHECK_MSG(plugin != nullptr, error.toStdString());
+    if (plugin == nullptr) return;
+
+    for (const auto& p : kParams) {
+        juce::AudioProcessorParameter* match = nullptr;
+        for (auto* q : plugin->getParameters()) if (q->getName(64) == p.name) match = q;
+        CHECK_MSG(match != nullptr, p.name);
+        if (match == nullptr) continue;
+        char text[32];
+        ParamCodec::toText(p.param, p.def, text, sizeof text);
+        CHECK_EQ(match->getCurrentValueAsText().toStdString(), std::string(text));
+    }
+
+    plugin->prepareToPlay(48000.0, 256);
+    juce::AudioBuffer<float> audio(juce::jmax(2, plugin->getTotalNumOutputChannels()), 256);
+    juce::MidiBuffer midi;
+    midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0);
+    plugin->processBlock(audio, midi);
+    plugin->releaseResources();
+}

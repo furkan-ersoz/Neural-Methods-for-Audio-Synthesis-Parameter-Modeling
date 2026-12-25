@@ -9,4 +9,4 @@
 - No comments in code unless logic is non-obvious.
 
 ## PROJECT:
-- See @/Users/furkan.ersoz/Vault/Projects/SmartSynthesizer/!SmartSynthesizer.md for architecture.
+- See @Notlar/00-Genel-Durum.md for architecture.

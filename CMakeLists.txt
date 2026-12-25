@@ -4,20 +4,22 @@ project(SmartSynth VERSION 0.1.0)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# ─── Shared ─────────────────────────────────────────────────────────────────
-add_subdirectory(Shared)
+option(SMARTSYNTH_BUILD_LEGACY "V1-V3, şablon ve DataGenerator'ı da derle" OFF)
+enable_testing()
 
 # ─── JUCE ───────────────────────────────────────────────────────────────────
 add_subdirectory(libs/JUCE)
 
-# ─── Template ───────────────────────────────────────────────────────────────
-add_subdirectory(Templates/SynthTemplate/AudioEngine)
-add_subdirectory(Templates/SynthTemplate/Plugin)
+# ─── SynthV4 ────────────────────────────────────────────────────────────────
+add_subdirectory(synths/SynthV4)
 
-# ─── DataGenerator ──────────────────────────────────────────────────────────
-add_subdirectory(DataGenerator)
-add_subdirectory(synths/SynthV1)
-add_subdirectory(synths/SynthV2)
-add_subdirectory(synths/SynthV3)
-
-# ─── Synth Versiyonları (SynthVersionAdder.py buraya satır ekler) ───────────
+# ─── Eski sürümler ──────────────────────────────────────────────────────────
+if(SMARTSYNTH_BUILD_LEGACY)
+    add_subdirectory(Shared)
+    add_subdirectory(Templates/SynthTemplate/AudioEngine)
+    add_subdirectory(Templates/SynthTemplate/Plugin)
+    add_subdirectory(DataGenerator)
+    add_subdirectory(synths/SynthV1)
+    add_subdirectory(synths/SynthV2)
+    add_subdirectory(synths/SynthV3)
+endif()

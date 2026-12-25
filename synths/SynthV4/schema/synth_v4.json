@@ -1,0 +1,87 @@
+{
+  "synth": "SynthV4",
+  "schema_version": 1,
+  "enums": {
+    "Table":        [["basic", "Basic"], ["pwm", "PWM"], ["harmonic", "Harmonic"], ["formant", "Formant"], ["organ", "Organ"], ["digital", "Digital"], ["vocal", "Vocal"], ["metallic", "Metallic"]],
+    "WarpA":        [["off", "Off"], ["bend", "Bend"], ["sync", "Sync"], ["fold", "Fold"], ["fm", "FM"]],
+    "WarpB":        [["off", "Off"], ["bend", "Bend"], ["sync", "Sync"], ["fold", "Fold"]],
+    "FilterType":   [["off", "Off"], ["lp12", "LP12"], ["lp24", "LP24"], ["hp12", "HP12"], ["bp12", "BP12"], ["notch", "Notch"]],
+    "ModTarget":    [["off", "Off"], ["pitch", "Pitch"], ["oscAPosition", "Osc A Position"], ["oscAWarp", "Osc A Warp"], ["oscBPosition", "Osc B Position"], ["cutoff", "Cutoff"], ["level", "Level"]],
+    "LfoShape":     [["sine", "Sine"], ["triangle", "Triangle"], ["saw", "Saw"], ["square", "Square"], ["sampleHold", "S&H"]]
+  },
+  "modules": [
+    {"id": "osc_a", "name": "Osc A", "params": [
+      {"id": "osc_a_table",      "name": "A Table",      "enum": "Table", "default": "basic"},
+      {"id": "osc_a_position",   "name": "A Position",   "unit": "%",  "curve": "linear",  "min": 0,   "max": 100, "default": 50},
+      {"id": "osc_a_warp_type",  "name": "A Warp Type",  "enum": "WarpA", "default": "off"},
+      {"id": "osc_a_warp_amt",   "name": "A Warp",       "unit": "%",  "curve": "linear",  "min": 0,   "max": 100, "default": 0},
+      {"id": "osc_a_coarse",     "name": "A Coarse",     "unit": "st", "curve": "integer", "min": -24, "max": 24,  "default": 0},
+      {"id": "osc_a_fine",       "name": "A Fine",       "unit": "ct", "curve": "linear",  "min": -50, "max": 50,  "default": 0},
+      {"id": "osc_a_unison",     "name": "A Unison",     "unit": "ct", "curve": "square",  "min": 0,   "max": 50,  "default": 0},
+      {"id": "osc_a_level",      "name": "A Level",      "unit": "dB", "curve": "linear",  "min": -60, "max": 0,   "default": -6, "off_at_min": true}
+    ]},
+    {"id": "osc_b", "name": "Osc B", "params": [
+      {"id": "osc_b_table",      "name": "B Table",      "enum": "Table", "default": "basic"},
+      {"id": "osc_b_position",   "name": "B Position",   "unit": "%",  "curve": "linear",  "min": 0,   "max": 100, "default": 50},
+      {"id": "osc_b_warp_type",  "name": "B Warp Type",  "enum": "WarpB", "default": "off"},
+      {"id": "osc_b_warp_amt",   "name": "B Warp",       "unit": "%",  "curve": "linear",  "min": 0,   "max": 100, "default": 0},
+      {"id": "osc_b_coarse",     "name": "B Coarse",     "unit": "st", "curve": "integer", "min": -24, "max": 24,  "default": 0},
+      {"id": "osc_b_fine",       "name": "B Fine",       "unit": "ct", "curve": "linear",  "min": -50, "max": 50,  "default": 0},
+      {"id": "osc_b_unison",     "name": "B Unison",     "unit": "ct", "curve": "square",  "min": 0,   "max": 50,  "default": 0},
+      {"id": "osc_b_level",      "name": "B Level",      "unit": "dB", "curve": "linear",  "min": -60, "max": 0,   "default": -60, "off_at_min": true}
+    ]},
+    {"id": "noise", "name": "Noise", "params": [
+      {"id": "noise_color",      "name": "Noise Color",  "unit": "%",  "curve": "linear",  "min": 0,   "max": 100, "default": 50},
+      {"id": "noise_level",      "name": "Noise Level",  "unit": "dB", "curve": "linear",  "min": -60, "max": 0,   "default": -60, "off_at_min": true}
+    ]},
+    {"id": "filter", "name": "Filter", "params": [
+      {"id": "filter_type",      "name": "Filter Type",      "enum": "FilterType", "default": "lp24"},
+      {"id": "filter_cutoff",    "name": "Filter Cutoff",    "unit": "Hz", "curve": "log",    "min": 20, "max": 20000, "default": 20000},
+      {"id": "filter_resonance", "name": "Filter Resonance", "unit": "%",  "curve": "linear", "min": 0,  "max": 100,   "default": 0},
+      {"id": "filter_drive",     "name": "Filter Drive",     "unit": "dB", "curve": "linear", "min": 0,  "max": 24,    "default": 0},
+      {"id": "filter_keytrack",  "name": "Filter Keytrack",  "unit": "%",  "curve": "linear", "min": 0,  "max": 100,   "default": 0}
+    ]},
+    {"id": "env1", "name": "Env 1 (Amp)", "params": [
+      {"id": "env1_attack",      "name": "Env 1 Attack",  "unit": "ms", "curve": "log",    "min": 1, "max": 10000, "default": 2},
+      {"id": "env1_decay",       "name": "Env 1 Decay",   "unit": "ms", "curve": "log",    "min": 5, "max": 10000, "default": 300},
+      {"id": "env1_sustain",     "name": "Env 1 Sustain", "unit": "%",  "curve": "linear", "min": 0, "max": 100,   "default": 70},
+      {"id": "env1_release",     "name": "Env 1 Release", "unit": "ms", "curve": "log",    "min": 5, "max": 10000, "default": 150}
+    ]},
+    {"id": "env2", "name": "Env 2 (Mod)", "params": [
+      {"id": "env2_attack",      "name": "Env 2 Attack",  "unit": "ms", "curve": "log",    "min": 1, "max": 10000, "default": 1},
+      {"id": "env2_decay",       "name": "Env 2 Decay",   "unit": "ms", "curve": "log",    "min": 5, "max": 10000, "default": 300},
+      {"id": "env2_sustain",     "name": "Env 2 Sustain", "unit": "%",  "curve": "linear", "min": 0, "max": 100,   "default": 0},
+      {"id": "env2_release",     "name": "Env 2 Release", "unit": "ms", "curve": "log",    "min": 5, "max": 10000, "default": 300},
+      {"id": "env2_target",      "name": "Env 2 Target",  "enum": "ModTarget", "default": "cutoff"},
+      {"id": "env2_amount",      "name": "Env 2 Amount",  "unit": "%",  "curve": "signed_square", "min": -100, "max": 100, "default": 0}
+    ]},
+    {"id": "lfo1", "name": "LFO 1", "params": [
+      {"id": "lfo1_rate",        "name": "LFO 1 Rate",   "unit": "Hz", "curve": "log",    "min": 0.1, "max": 20,  "default": 2},
+      {"id": "lfo1_shape",       "name": "LFO 1 Shape",  "enum": "LfoShape", "default": "sine"},
+      {"id": "lfo1_amount",      "name": "LFO 1 Amount", "unit": "%",  "curve": "square", "min": 0,   "max": 100, "default": 0},
+      {"id": "lfo1_target",      "name": "LFO 1 Target", "enum": "ModTarget", "default": "pitch"}
+    ]},
+    {"id": "lfo2", "name": "LFO 2", "params": [
+      {"id": "lfo2_rate",        "name": "LFO 2 Rate",   "unit": "Hz", "curve": "log",    "min": 0.1, "max": 20,  "default": 2},
+      {"id": "lfo2_shape",       "name": "LFO 2 Shape",  "enum": "LfoShape", "default": "sine"},
+      {"id": "lfo2_amount",      "name": "LFO 2 Amount", "unit": "%",  "curve": "square", "min": 0,   "max": 100, "default": 0},
+      {"id": "lfo2_target",      "name": "LFO 2 Target", "enum": "ModTarget", "default": "cutoff"}
+    ]},
+    {"id": "delay", "name": "Delay", "params": [
+      {"id": "delay_time",       "name": "Delay Time",     "unit": "ms", "curve": "log",    "min": 20, "max": 2000, "default": 375},
+      {"id": "delay_feedback",   "name": "Delay Feedback", "unit": "%",  "curve": "linear", "min": 0,  "max": 90,   "default": 35},
+      {"id": "delay_mix",        "name": "Delay Mix",      "unit": "%",  "curve": "linear", "min": 0,  "max": 100,  "default": 0}
+    ]},
+    {"id": "reverb", "name": "Reverb", "params": [
+      {"id": "reverb_decay",     "name": "Reverb Decay", "unit": "s",  "curve": "log",    "min": 0.2,  "max": 10,    "default": 2},
+      {"id": "reverb_tone",      "name": "Reverb Tone",  "unit": "Hz", "curve": "log",    "min": 1000, "max": 16000, "default": 6000},
+      {"id": "reverb_mix",       "name": "Reverb Mix",   "unit": "%",  "curve": "linear", "min": 0,    "max": 100,   "default": 0}
+    ]}
+  ],
+  "play_controls": {"id": "play", "name": "Play", "params": [
+      {"id": "master_volume",    "name": "Master Volume",   "unit": "dB", "curve": "linear",  "min": -60,  "max": 6,   "default": 0, "off_at_min": true},
+      {"id": "master_tune",      "name": "Master Tune",     "unit": "ct", "curve": "linear",  "min": -100, "max": 100, "default": 0},
+      {"id": "bend_range",       "name": "Bend Range",      "unit": "st", "curve": "integer", "min": 1,    "max": 24,  "default": 2},
+      {"id": "velocity_amount",  "name": "Velocity Amount", "unit": "%",  "curve": "linear",  "min": 0,    "max": 100, "default": 50}
+  ]}
+}

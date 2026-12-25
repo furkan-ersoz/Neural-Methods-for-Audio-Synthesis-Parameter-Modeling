@@ -58,6 +58,27 @@ Her kaynağın seviyesi karışımdan önce uygulanır. Delay ve reverb bütün 
 
 Aralıklar gerçek birimle tanımlanır (Hz, ms, dB, yarım ton). Log eğri yalnızca bir yerde, şemada durur.
 
+### Kesinleşen ayrıntılar (25 Aralık 2026)
+
+Birim, aralık, eğri ve varsayılanların tek kaynağı `synths/SynthV4/schema/synth_v4.json`.
+
+- **Unison:** Sabit 7 kopya. Knob detune (0–50 cent) ve stereo genişliğini birlikte açar, 0'da tek ses kalır.
+- **Mod wheel:** Patch'ten bağımsız vibrato, 5,5 Hz, en fazla ±50 cent.
+- **FM:** B'yi level'dan önce alır, derinliği yalnızca A'nın `warp_amt` değeri belirler. "Level 0 kapalı demektir" kuralının tek istisnası: A'nın warp tipi FM iken B level kapalı olsa da B, A'nın tınısını değiştirir. B'nin kendisi duyulmaz.
+- **Level hedefi:** Bütün sesin seviyesi, filtreden sonra. Yalnızca kısar, patch seviyesinin üstüne çıkarmaz.
+- **%100 modülasyon:** pitch ±24 yarım ton, cutoff ±5 oktav, position ve warp ±%100, level tam kısma.
+- **LFO:** Her ses için ayrı, nota başında faz sıfırlanır.
+- **Filtre off** iken drive da kapalıdır.
+- **Voice stealing:** Çalınan ses kendi yerinde 4 ms'de söner, yeni nota boş yerde hemen başlar.
+
+Derleme klasörü `~/ss-v4-build` (repo exFAT diskte):
+
+```bash
+cmake -S . -B ~/ss-v4-build -DCMAKE_BUILD_TYPE=Release && cmake --build ~/ss-v4-build -j7 && ctest --test-dir ~/ss-v4-build -j4
+```
+
+V1–V3, şablon ve DataGenerator için `-DSMARTSYNTH_BUILD_LEGACY=ON`.
+
 ## Nereden ne geliyor
 
 | Parça | Karar |
@@ -132,7 +153,7 @@ Motor bitince ayrı bir promptla başlar.
 - 8 tablonun son listesi Faz C'de dinleyerek kesinleşir
 
 ## Durum
-- [ ] A. Zemin
+- [x] A. Zemin (Cubase'de açılış henüz denenmedi)
 - [ ] B1. Osilatör ve wavetable
 - [ ] B2. Noise, mikser, filtre
 - [ ] B3. Zarflar, LFO, modülasyon
