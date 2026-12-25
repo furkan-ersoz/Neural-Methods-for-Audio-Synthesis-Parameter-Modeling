@@ -62,3 +62,15 @@ Standalone'un sessiz olmasının nedeni: denediğin sürümde motor henüz boşt
 | Limiter 1 ms ileri bakar, tavan −0,3 dBFS, altında ses bit bit aynı | Hiçbir patch kırpılmaz, normal seviyede renk katmaz |
 | Master volume limiter'dan önce | Tavan her zaman geçerli |
 | Ekran verisi kilitsiz üçlü tampondan, saniyede 60 kez | Arayüz sesi hiç bekletmez; ekran açıkken ses birebir aynı kalır |
+
+## C. Preset'ler ve dondurma
+| Karar | Neden |
+|---|---|
+| 30 preset `presets/factory.json` içinde, yalnızca varsayılandan farklı değerler yazılı | Elle düzenlenebilir; hatalı değer derlemeyi durdurur |
+| Preset'ler gürlükçe eşitlendi (−23,5 ile −16,5 LUFS arası), 4 sesli akorda limiter'a girmez | Preset gezerken seviye sıçramasın |
+| Hiçbir parametre çıkarılmadı | Ölçümde 47'si de duyuluyor, aynı işi yapan çift yok ([ölçüm](olcumler/sonuc_v4_duyulurluk.md)) |
+| 8 tablo aynen kaldı | Dinleyerek seçmek senin işin |
+| Motor `rc1` olarak etiketlendi, `1.0` değil | Plan "sen sesten memnunsun" şartını koyuyor |
+| Preset'lerin sesi bir referans dosyasıyla sabitlendi | Arayüz işi sırasında ses değişirse test yakalar |
+
+Preset'leri ölçümle ve ses bilgisiyle ayarladım, kulakla dinleyemedim. Tını yargısı sende.

@@ -168,6 +168,6 @@ Motor bitince ayrı bir promptla başlar.
 - [x] B3. Zarflar, LFO, modülasyon
 - [x] B4. Sesler ve MIDI
 - [x] B5. Efektler ve dayanıklılık
-- [ ] C. Dinleme ve dondurma
+- [ ] C. Dinleme ve dondurma: preset'ler, ölçümler ve dondurma testi hazır (`v4-engine-1.0-rc1`). Furkan'ın dinleyip onaylaması kaldı
 - [ ] D. Arayüz
 - [ ] E. Model

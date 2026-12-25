@@ -4,6 +4,8 @@
 #include "OscRig.h"
 #include "SourceMixer.h"
 #include "EngineRig.h"
+#include "Presets.gen.h"
+#include <map>
 #include "VoiceRig.h"
 #include <chrono>
 #include <cstdio>
@@ -263,6 +265,30 @@ void renderB5(const std::filesystem::path& folder) {
     play("B5_4_limiter_dolu_akor.wav", {{P::osc_a_level, 0}, {P::osc_b_level, 0}, {P::osc_a_unison, 20}, {P::filter_drive, 9}, {P::master_volume, 6}}, loud, 3.2);
 }
 
+// One file per category; its presets play one after another in the order of factory.json.
+void renderPresets(const std::filesystem::path& folder) {
+    std::map<std::string, Take> takes;
+    std::map<std::string, double> at;
+    for (const auto& p : kFactoryPresets) {
+        EngineRig rig;
+        for (int i = 0; i < p.numValues; ++i) rig.set(p.values[i].id, p.values[i].value);
+        const std::string c = p.category;
+        std::vector<MidiEvent> e;
+        const auto note = [&](double t, int n, double hold) { e.push_back({t, 0x90, n, 100}); e.push_back({t + hold, 0x80, n, 0}); };
+        const int n = p.note;
+        double seconds = 5.0;
+        if (c == "Pad" || c == "Effect") { for (int k : c == "Pad" ? std::vector<int>{0, 7, 12, 16} : std::vector<int>{0}) note(0, n + k, 4.0); seconds = 7.0; }
+        else if (c == "Bass") for (int i = 0; i < 8; ++i) note(0.3 * i, n + std::array{0, 0, 12, 0, 3, 0, 7, 10}[(size_t) i], 0.24);
+        else if (c == "Lead") for (int i = 0; i < 6; ++i) note(0.4 * i, n + std::array{0, 3, 7, 10, 12, 7}[(size_t) i], 0.38);
+        else { for (int i = 0; i < 6; ++i) note(0.25 * i, n + std::array{0, 4, 7, 12, 7, 4}[(size_t) i], 0.2); for (int k : {0, 4, 7, 12}) note(1.8, n + k, 1.0); }
+        std::stable_sort(e.begin(), e.end(), [](const auto& a, const auto& b) { return a.at < b.at; });
+        const auto x = rig.play(e, seconds);
+        takes[c].add({x.left, x.right}, at[c], 1.0f, 0.0, 0.05);
+        at[c] += seconds + 0.3;
+    }
+    for (auto& [name, take] : takes) take.write(folder / ("C_" + name + ".wav"));
+}
+
 void bench() {
     const auto& bank = WavetableBank::shared();
     struct Voice { Oscillator a, b; };
@@ -332,11 +358,12 @@ int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
     const std::filesystem::path root = argv[1];
-    for (const char* stage : {"B1", "B2", "B3", "B4", "B5"}) std::filesystem::create_directories(root / stage);
+    for (const char* stage : {"B1", "B2", "B3", "B4", "B5", "C"}) std::filesystem::create_directories(root / stage);
     renderB1(root / "B1");
     renderB2(root / "B2");
     renderB3(root / "B3");
     renderB4(root / "B4");
     renderB5(root / "B5");
+    renderPresets(root / "C");
     return 0;
 }

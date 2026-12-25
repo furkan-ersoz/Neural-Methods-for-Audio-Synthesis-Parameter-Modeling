@@ -11,9 +11,19 @@ add_custom_command(
         DEPENDS ${SSV4_SCHEMA} ${SSV4_GENERATOR}
         VERBATIM)
 
+set(SSV4_PRESETS ${CMAKE_CURRENT_SOURCE_DIR}/presets/factory.json)
+set(SSV4_PRESET_GENERATOR ${CMAKE_CURRENT_SOURCE_DIR}/presets/make_presets.py)
+add_custom_command(
+        OUTPUT ${SSV4_GENERATED}/Presets.gen.h
+        COMMAND ${Python3_EXECUTABLE} ${SSV4_PRESET_GENERATOR} ${SSV4_SCHEMA} ${SSV4_PRESETS} ${SSV4_GENERATED}/Presets.gen.h
+        COMMAND ${CMAKE_COMMAND} -E touch ${SSV4_GENERATED}/Presets.gen.h
+        DEPENDS ${SSV4_SCHEMA} ${SSV4_PRESETS} ${SSV4_PRESET_GENERATOR} ${SSV4_GENERATED}/Params.gen.h
+        VERBATIM)
+
 # ─── Motor (JUCE'siz) ───────────────────────────────────────────────────────
 add_library(SynthV4Engine STATIC
         ${SSV4_GENERATED}/Params.gen.h
+        ${SSV4_GENERATED}/Presets.gen.h
         Engine/Decimator.cpp
         Engine/Delay.cpp
         Engine/Envelope.cpp
@@ -62,12 +72,17 @@ target_link_libraries(SynthV4Plugin
         PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # ─── Testler ────────────────────────────────────────────────────────────────
-add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp)
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp Tests/PresetTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
+target_compile_definitions(SynthV4EngineTests PRIVATE SSV4_REFERENCE="${CMAKE_CURRENT_SOURCE_DIR}/Tests/reference/presets.txt")
 
 add_executable(SynthV4RenderSamples Tests/RenderSamples.cpp)
 target_link_libraries(SynthV4RenderSamples PRIVATE SynthV4Engine)
+
+add_executable(SynthV4Audibility Tests/Audibility.cpp)
+target_compile_options(SynthV4Audibility PRIVATE $<$<CONFIG:Release>:-O3>)
+target_link_libraries(SynthV4Audibility PRIVATE SynthV4Engine)
 
 add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp)
 target_link_libraries(SynthV4PluginTests PRIVATE SynthV4Plugin)
@@ -83,7 +98,7 @@ target_compile_definitions(SynthV4HostTests PRIVATE
         SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
 add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 
-foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui)
+foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui Presets)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
 add_test(NAME Plugin COMMAND SynthV4PluginTests)
