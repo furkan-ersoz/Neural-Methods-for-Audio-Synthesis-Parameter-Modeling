@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "Gui/Editor.h"
 
 namespace ssv4 {
 
@@ -44,9 +45,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout() {
 
 } // namespace
 
-PluginProcessor::PluginProcessor()
+PluginProcessor::PluginProcessor() : PluginProcessor(PresetManager::defaultFolder()) {}
+
+PluginProcessor::PluginProcessor(juce::File presetFolder)
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      state_(*this, nullptr, "SynthV4", makeLayout()) {
+      state_(*this, nullptr, "SynthV4", makeLayout()),
+      presets_(state_, std::move(presetFolder)) {
     for (const auto& p : kParams) values_[(size_t) p.param] = state_.getRawParameterValue(p.id);
 }
 
@@ -64,6 +68,10 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     for (const auto& p : kParams)
         engine_.setParam(p.param, values_[(size_t) p.param]->load(std::memory_order_relaxed));
 
+    uiNotes_.read(uiNotes_.getNumReady()).forEach([this](int i) {
+        const auto& [note, velocity] = uiNoteData_[(size_t) i];
+        engine_.midi(0x90, note, velocity);
+    });
     tail_.store(engine_.tailSeconds(), std::memory_order_relaxed);
 
     auto* left = audio.getWritePointer(0);
@@ -84,17 +92,27 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     renderTo(total);
 }
 
-juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new juce::GenericAudioProcessorEditor(*this); }
+juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new gui::Editor(*this); }
+
+void PluginProcessor::playFromUi(int note, float velocity) {
+    uiNotes_.write(1).forEach([&](int i) {
+        uiNoteData_[(size_t) i] = {(juce::uint8) note, (juce::uint8) (velocity > 0.0f ? juce::jlimit(1, 127, juce::roundToInt(velocity * 127.0f)) : 0)};
+    });
+}
 
 void PluginProcessor::getStateInformation(juce::MemoryBlock& data) {
     auto tree = state_.copyState();
     tree.setProperty("schemaVersion", kSchemaVersion, nullptr);
+    presets_.writeTo(tree);
     if (const auto xml = tree.createXml()) copyXmlToBinary(*xml, data);
 }
 
 void PluginProcessor::setStateInformation(const void* data, int size) {
-    if (const auto xml = getXmlFromBinary(data, size); xml != nullptr && xml->hasTagName(state_.state.getType()))
-        state_.replaceState(juce::ValueTree::fromXml(*xml));
+    if (const auto xml = getXmlFromBinary(data, size); xml != nullptr && xml->hasTagName(state_.state.getType())) {
+        const auto tree = juce::ValueTree::fromXml(*xml);
+        state_.replaceState(tree);
+        presets_.readFrom(tree);
+    }
 }
 
 } // namespace ssv4

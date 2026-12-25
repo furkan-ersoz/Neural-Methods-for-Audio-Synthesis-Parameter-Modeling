@@ -101,9 +101,4 @@ TEST(Plugin, editorOpens) {
     CHECK(editor != nullptr);
     if (editor == nullptr) return;
     CHECK(editor->getWidth() > 0 && editor->getHeight() > 0);
-    if (const char* path = std::getenv("SSV4_SNAPSHOT")) {
-        editor->setSize(560, 2400);
-        juce::FileOutputStream out{juce::File(path)};
-        juce::PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()), out);
-    }
 }

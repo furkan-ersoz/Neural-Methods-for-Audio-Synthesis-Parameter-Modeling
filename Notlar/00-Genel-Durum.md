@@ -2,6 +2,8 @@
 
 Son güncelleme: 25 Aralık 2026. Projenin güncel notları artık bu klasörde. Vault'taki notlar arşivdir.
 
+> **SynthV4 (25 Aralık 2026):** Yeni motor ve arayüz `v4-engine` dalında bitti. Sırada dinleyip onaylamak ve model var. Bu sayfanın kalanı V3 hattını anlatır. Ayrıntı: [08](08-V4-Motor-Plani.md), [11](11-V4-Kararlar.md).
+
 ## Tek paragrafta
 
 Altyapı çalışıyor: motor, veri üretici, eğitim hattı, ONNX aktarımı ve plugin uçtan uca bağlı. Ama asıl işlev henüz çalışmıyor. Bir ses bıraktığında plugin'in bulduğu patch, hedefe rastgele bir patch'ten yalnızca biraz daha yakın. Bunun ana nedeni model mimarisi değil. Plugin'de bir FFT hatası, veri setinde yanlış dağılım ve motorda birbirinden ayırt edilemeyen parametreler var. Üçü de düzeltilebilir.

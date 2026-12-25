@@ -74,3 +74,27 @@ Standalone'un sessiz olmasının nedeni: denediğin sürümde motor henüz boşt
 | Preset'lerin sesi bir referans dosyasıyla sabitlendi | Arayüz işi sırasında ses değişirse test yakalar |
 
 Preset'leri ölçümle ve ses bilgisiyle ayarladım, kulakla dinleyemedim. Tını yargısı sende.
+
+## D. Arayüz
+| Karar | Neden |
+|---|---|
+| Modüller sinyal sırasıyla: Osc A, Osc B, Noise → Filter ↓ ENV 1 → Delay → Reverb → Output | Akış ekrandan okunur, kablo gerekmez |
+| Kehribar yalnızca ses akışı, mavi yalnızca model akışı | İki akış karışmasın |
+| Kehribar hatların parlaklığı motorun o noktadaki gerçek seviyesi | Kapalı kaynak karanlık kalır |
+| **Mavi akış şu an hareketsiz ve panelde "model eğitilmedi" yazıyor** | V4 modeli yok; çalışıyormuş gibi göstermek yanıltıcı olurdu. `Plugin/NeuralFlow.h` hazır, model gelince oraya yazacak |
+| Modülasyon, hedef knob üzerinde hareketli beyaz noktayla görünüyor | Kablo yerine motorun gerçek değeri |
+| Etkisi olmayan modülün ekranı soluk (Amount 0, seviye Off) | Neyin duyulduğu bir bakışta belli olsun |
+| Nota çalmıyorken ekranları yine motorun kendi kodu çiziyor | Ekran ile ses ayrışmasın |
+| Pencere 1240×760, oranı sabit, %75 ile %200 arası ölçeklenir, boyut kaydedilir | Her boyutta sığar, hiçbir yazı kesilmez |
+| Değere tıklayınca yazılabiliyor, çift tık varsayılana döner, sağ tık host menüsünü açar | Alışılmış plugin davranışı |
+| Bilgisayar klavyesi yalnızca Standalone'da nota çalar | Cubase'in kısayollarını çalmasın |
+| Preset yüklemek volume, tune, bend ve velocity'yi değiştirmez | Bunlar çalma kontrolü, patch değil |
+| Kendi preset'lerin `~/Library/Audio/Presets/SmartSynth/SynthV4` içinde | macOS'un alışılmış yeri |
+| Hedef ses paneli dosyayı okuyor, dalgayı, log-mel resmini ve notayı gösteriyor | Bunlar modelsiz de gerçek; eşleştirme model aşamasında |
+| Yapılmadı: hedefin gölgesi, kilitle ve yeniden ara, aday haritası, katman katman dinleme | 08'de beklemede |
+
+## Doğrulanmayanlar
+- Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.
+- Tını, preset'ler ve seviyeler kulakla dinlenmedi.
+- Standalone penceresinin açıldığı ve boyutu görüldü, ekran kaydı izni olmadığı için fotoğrafı çekilemedi. Görünüm, aynı arayüzün program içi görüntüsünden incelendi.
+- `SMARTSYNTH_BUILD_LEGACY=ON` yalnızca yapılandırıldı, V1–V3 derlenmedi.

@@ -161,6 +161,12 @@ Motor bitince ayrı bir promptla başlar.
 ## Açık konular
 - 8 tablonun son listesi Faz C'de dinleyerek kesinleşir
 
+## Test komutları
+- Bütün testler: `ctest --test-dir ~/ss-v4-build -j7`
+- Gerçek ses kartı ve ekranla (kısa bir nota duyulur): `~/ss-v4-build/synths/SynthV4/SynthV4PluginTests Device.`
+- Duyulurluk ölçümü (45 sn): `~/ss-v4-build/synths/SynthV4/SynthV4Audibility`
+- Dinleme WAV'ları: `~/ss-v4-build/synths/SynthV4/SynthV4RenderSamples synths/SynthV4/listening`
+
 ## Durum
 - [x] A. Zemin (Cubase'de açılış henüz denenmedi)
 - [x] B1. Osilatör ve wavetable
@@ -169,5 +175,5 @@ Motor bitince ayrı bir promptla başlar.
 - [x] B4. Sesler ve MIDI
 - [x] B5. Efektler ve dayanıklılık
 - [ ] C. Dinleme ve dondurma: preset'ler, ölçümler ve dondurma testi hazır (`v4-engine-1.0-rc1`). Furkan'ın dinleyip onaylaması kaldı
-- [ ] D. Arayüz
+- [x] D. Arayüz (Cubase'de deneme Furkan'da)
 - [ ] E. Model

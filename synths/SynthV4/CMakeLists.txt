@@ -59,7 +59,18 @@ juce_add_plugin(SynthV4Plugin
         VST3_CATEGORIES Instrument Synth
         AU_MAIN_TYPE kAudioUnitType_MusicDevice
         COPY_PLUGIN_AFTER_BUILD TRUE)
-target_sources(SynthV4Plugin PRIVATE Plugin/PluginProcessor.cpp)
+target_sources(SynthV4Plugin PRIVATE
+        Plugin/PluginProcessor.cpp
+        Plugin/PresetManager.cpp
+        Plugin/TargetSound.cpp
+        Plugin/Gui/Displays.cpp
+        Plugin/Gui/Editor.cpp
+        Plugin/Gui/FlowLayer.cpp
+        Plugin/Gui/Keyboard.cpp
+        Plugin/Gui/Knob.cpp
+        Plugin/Gui/Panel.cpp
+        Plugin/Gui/TargetPanel.cpp
+        Plugin/Gui/Theme.cpp)
 target_include_directories(SynthV4Plugin PUBLIC Plugin)
 target_compile_definitions(SynthV4Plugin PUBLIC
         JUCE_WEB_BROWSER=0
@@ -84,7 +95,7 @@ add_executable(SynthV4Audibility Tests/Audibility.cpp)
 target_compile_options(SynthV4Audibility PRIVATE $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4Audibility PRIVATE SynthV4Engine)
 
-add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp)
+add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp Tests/GuiTests.cpp Tests/DeviceTests.cpp)
 target_link_libraries(SynthV4PluginTests PRIVATE SynthV4Plugin)
 target_include_directories(SynthV4PluginTests PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,INCLUDE_DIRECTORIES>)
 target_compile_definitions(SynthV4PluginTests PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,COMPILE_DEFINITIONS>)
@@ -101,5 +112,6 @@ add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui Presets)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
-add_test(NAME Plugin COMMAND SynthV4PluginTests)
+add_test(NAME Plugin COMMAND SynthV4PluginTests Plugin.)
+add_test(NAME Gui COMMAND SynthV4PluginTests Gui.)
 add_test(NAME Host COMMAND SynthV4HostTests)

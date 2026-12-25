@@ -36,5 +36,10 @@ TEST(Host, vst3LoadsWithEveryParameter) {
     midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0);
     for (int i = 0; i < 20; ++i) { plugin->processBlock(audio, midi); midi.clear(); }
     CHECK_MSG(audio.getRMSLevel(0, 0, 256) > 0.03f, std::to_string(audio.getRMSLevel(0, 0, 256)));
+
+    CHECK(plugin->hasEditor());
+    const std::unique_ptr<juce::AudioProcessorEditor> editor(plugin->createEditorIfNeeded());
+    CHECK(editor != nullptr);
+    if (editor != nullptr) CHECK_MSG(editor->getWidth() >= 930 && editor->getHeight() >= 570, std::to_string(editor->getWidth()) + " x " + std::to_string(editor->getHeight()));
     plugin->releaseResources();
 }
