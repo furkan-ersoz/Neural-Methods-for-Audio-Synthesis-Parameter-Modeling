@@ -36,7 +36,9 @@ public:
     // Returns the bypass AudioParameterBool for a given frame name, or nullptr.
     juce::AudioParameterBool* getBypassParam(const juce::String& frame) const;
 
-    void applyInferenceResult(const std::vector<float>& params);
+    void applyInferenceResult(const std::vector<float>& params,
+                              const std::vector<bool>& bypass = {},
+                              int lfoCount = -1);
 
 private:
     static constexpr int kNumVoices = 8;

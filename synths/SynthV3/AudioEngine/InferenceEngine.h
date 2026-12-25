@@ -28,15 +28,18 @@ namespace SynthV3 {
  */
 class InferenceEngine : public juce::Thread {
 public:
-    // Inference tamamlaninca cagrilir — GUI thread'inde dispatch edilir
+    // Inference tamamlaninca cagrilir — GUI thread'inde dispatch edilir.
+    // bypass: door'un 5 bypass flag'i (true=bypassed); lfoCount: 0-4.
     using ResultCallback = std::function<void(const std::vector<float>& params,
+                                              const std::vector<bool>& bypass,
+                                              int lfoCount,
                                               const juce::String& error)>;
 
     InferenceEngine();
     ~InferenceEngine() override;
 
     // Model yukle — plugin baslarken bir kez cagrilir.
-    // exportsDir: Exp003/exports klasoru (her frame icin model00X_*.onnx + _meta.json icerir)
+    // exportsDir: Exp017/exports klasoru (door=model012, frame'ler model011 + _meta.json)
     bool loadModel(const juce::File& exportsDir);
     bool isModelLoaded() const { return modelLoaded_; }
 

@@ -10,10 +10,14 @@ namespace SynthV3 {
 /**
  * MelSpectrogram
  *
- * librosa.feature.melspectrogram() + power_to_db() + z-score
- * ile uyumlu C++ implementasyonu.
+ * feature_extraction_v2.py ile BIREBIR uyumlu C++ implementasyonu:
+ *   - periyodik Hann penceresi (scipy fftbins=True)
+ *   - Slaney mel olcegi (htk=False) + Slaney alan normu (norm='slaney')
+ *   - surekli frekans u.cgen filtreleri (integer bin kuantizasyonu YOK)
+ *   - power_to_db(ref=1.0, top_db=80)   ← mutlak seviye korunur (np.max DEGIL)
+ *   - normalize: (db + 80) / 80 → ~[0,1] lineer rescale (z-score DEGIL)
  *
- * Config, Python tarafindaki feature_extraction.py ile eslesmeli:
+ * Config, Python tarafindaki feature_extraction_v2.py ile eslesmeli:
  *   sample_rate: 44100
  *   n_mels:      128
  *   n_fft:       2048
@@ -56,18 +60,12 @@ private:
     void buildFilterbank();
     void buildWindow();
 
-    // Hz <-> Mel donusum (librosa slinear scale)
-    static float hzToMel(float hz);
-    static float melToHz(float mel);
+    // Hz <-> Mel donusum (librosa Slaney scale, htk=False). double precision.
+    static double hzToMel(double hz);
+    static double melToHz(double mel);
 
     // Tek frame FFT magnitude karesi
     std::vector<float> fftPowerFrame(const float* frame, int fftSize) const;
-
-    // power_to_db — librosa ile ayni
-    static std::vector<float> powerToDb(const std::vector<float>& power);
-
-    // Z-score per mel bin
-    static void zScoreNormalize(std::vector<float>& data, int nMels, int nFrames);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MelSpectrogram)
 };

@@ -157,9 +157,9 @@ juce::File SynthV3Processor::findModelFile() const
                          File::currentApplicationFile).getParentDirectory();
 
     for (int i = 0; i < 10; ++i) {
-        auto candidate = dir.getChildFile("synths/SynthV3/Experiments/Exp003/exports");
+        auto candidate = dir.getChildFile("synths/SynthV3/Experiments/Exp017/exports");
         if (candidate.isDirectory()
-            && candidate.getChildFile("model002_door.onnx").existsAsFile())
+            && candidate.getChildFile("model012_door.onnx").existsAsFile())
             return candidate;
         dir = dir.getParentDirectory();
     }
@@ -380,11 +380,34 @@ if (!v.isGhost && v.engine.isEnvelopeDone() && !v.pendingEmpty()) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-void SynthV3Processor::applyInferenceResult(const std::vector<float>& params)
+void SynthV3Processor::applyInferenceResult(const std::vector<float>& params,
+                                            const std::vector<bool>& bypass,
+                                            int lfoCount)
 {
     for (size_t i = 0; i < SynthV3::PARAM_DESCRIPTORS.size() && i < params.size(); ++i) {
         if (auto* p = apvts_.getParameter(SynthV3::PARAM_DESCRIPTORS[i].name.data()))
             p->setValueNotifyingHost(params[i]);
+    }
+
+    // Door bypass tahminlerini synth toggle'larina uygula.
+    // door flag: true=bypassed; APVTS param "active" semantik: 1.0=aktif.
+    // bypass sirasi: [osc_b, noise, filter, reverb, delay]
+    auto setActive = [](AudioParameterBool* p, bool active) {
+        if (p) p->setValueNotifyingHost(active ? 1.0f : 0.0f);
+    };
+    if (bypass.size() >= 5) {
+        setActive(bypassOscB_,   !bypass[0]);
+        setActive(bypassNoise_,  !bypass[1]);
+        setActive(bypassFilter_, !bypass[2]);
+        setActive(bypassReverb_, !bypass[3]);
+        setActive(bypassDelay_,  !bypass[4]);
+    }
+    // lfo1-4: door'un tahmin ettigi aktif lfo sayisina gore
+    if (lfoCount >= 0) {
+        setActive(bypassLfo1_, lfoCount >= 1);
+        setActive(bypassLfo2_, lfoCount >= 2);
+        setActive(bypassLfo3_, lfoCount >= 3);
+        setActive(bypassLfo4_, lfoCount >= 4);
     }
 }
 

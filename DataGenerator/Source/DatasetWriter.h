@@ -154,12 +154,10 @@ private:
     bool  openCsv(const juce::File& csvFile,
                   const std::vector<ParamDescriptor>& paramDescriptors);
 
-    // FinalOnly mode
+    // FinalOnly mode — yalnizca full WAV, ekstra stem yok
     void  writeCsvRow(const juce::String& filenameFull,
                       const std::vector<float>& values,
-                      const std::vector<bool>& bypassFlags,
-                      const juce::String& filenameOsc,
-                      const juce::String& filenameFiltered);
+                      const std::vector<bool>& bypassFlags);
 
     // AllFrames / SelectedFrames mode
     void  writeCsvRowFrames(const juce::String& filenameFull,

@@ -17,67 +17,85 @@ MelSpectrogram::MelSpectrogram(const Config& cfg) : cfg_(cfg)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-float MelSpectrogram::hzToMel(float hz)
+// librosa.hz_to_mel / mel_to_hz (htk=False — Slaney): 1kHz altinda lineer,
+// ustunde logaritmik.
+double MelSpectrogram::hzToMel(double hz)
 {
-    // librosa mel_to_hz / hz_to_mel — slinear (O'Shaughnessy 1987)
-    return 2595.0f * std::log10(1.0f + hz / 700.0f);
+    const double f_sp        = 200.0 / 3.0;
+    const double min_log_hz  = 1000.0;
+    const double min_log_mel = min_log_hz / f_sp;          // = 15.0
+    const double logstep     = std::log(6.4) / 27.0;
+
+    if (hz < min_log_hz)
+        return hz / f_sp;
+    return min_log_mel + std::log(hz / min_log_hz) / logstep;
 }
 
-float MelSpectrogram::melToHz(float mel)
+double MelSpectrogram::melToHz(double mel)
 {
-    return 700.0f * (std::pow(10.0f, mel / 2595.0f) - 1.0f);
+    const double f_sp        = 200.0 / 3.0;
+    const double min_log_hz  = 1000.0;
+    const double min_log_mel = min_log_hz / f_sp;          // = 15.0
+    const double logstep     = std::log(6.4) / 27.0;
+
+    if (mel < min_log_mel)
+        return f_sp * mel;
+    return min_log_hz * std::exp(logstep * (mel - min_log_mel));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 void MelSpectrogram::buildWindow()
 {
+    // Periyodik Hann (scipy.signal.get_window('hann', N, fftbins=True)):
+    // pay nFft (nFft-1 DEGIL).
     window_.resize((size_t)cfg_.nFft);
     for (int i = 0; i < cfg_.nFft; ++i)
-        window_[(size_t)i] = 0.5f * (1.0f - std::cos(2.0f * (float)M_PI * i
-                                                       / (float)(cfg_.nFft - 1)));
+        window_[(size_t)i] = 0.5f * (1.0f - std::cos(2.0f * (float)M_PI * (float)i
+                                                       / (float)cfg_.nFft));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 void MelSpectrogram::buildFilterbank()
 {
+    // librosa.filters.mel(sr, n_fft, n_mels, fmin, fmax, htk=False, norm='slaney')
+    // Tum hesap double; integer bin kuantizasyonu YOK.
     const int nBins = cfg_.nFft / 2 + 1;
 
-    const float melMin = hzToMel(cfg_.fMin);
-    const float melMax = hzToMel(cfg_.fMax);
+    // FFT bin frekanslari: fftfreqs[k] = k * sr / n_fft  (= linspace(0, sr/2, nBins))
+    std::vector<double> fftFreqs((size_t)nBins);
+    for (int k = 0; k < nBins; ++k)
+        fftFreqs[(size_t)k] = (double)k * (double)cfg_.sampleRate / (double)cfg_.nFft;
 
-    // cfg_.nMels + 2 nokta: baslangic, bitis, ve aradaki merkez noktalari
-    std::vector<float> melPoints((size_t)(cfg_.nMels + 2));
-    for (int i = 0; i < cfg_.nMels + 2; ++i)
-        melPoints[(size_t)i] = melMin + (melMax - melMin)
-                                * (float)i / (float)(cfg_.nMels + 1);
+    // nMels+2 mel noktasi → Hz (mel uzayinda esit araliklı)
+    const double melMin = hzToMel((double)cfg_.fMin);
+    const double melMax = hzToMel((double)cfg_.fMax);
+    std::vector<double> melF((size_t)(cfg_.nMels + 2));
+    for (int i = 0; i < cfg_.nMels + 2; ++i) {
+        const double mel = melMin + (melMax - melMin) * (double)i
+                                    / (double)(cfg_.nMels + 1);
+        melF[(size_t)i] = melToHz(mel);
+    }
 
-    // Mel → Hz → FFT bin
-    std::vector<float> hzPoints((size_t)(cfg_.nMels + 2));
-    for (int i = 0; i < cfg_.nMels + 2; ++i)
-        hzPoints[(size_t)i] = melToHz(melPoints[(size_t)i]);
+    // fdiff[i] = melF[i+1] - melF[i]
+    std::vector<double> fdiff((size_t)(cfg_.nMels + 1));
+    for (int i = 0; i < cfg_.nMels + 1; ++i)
+        fdiff[(size_t)i] = melF[(size_t)(i + 1)] - melF[(size_t)i];
 
-    std::vector<int> binPoints((size_t)(cfg_.nMels + 2));
-    for (int i = 0; i < cfg_.nMels + 2; ++i)
-        binPoints[(size_t)i] = (int)std::floor(
-            (float)(cfg_.nFft + 1) * hzPoints[(size_t)i] / (float)cfg_.sampleRate);
-
-    // Filterbank olustur: (nMels, nBins)
+    // Filterbank: (nMels, nBins)
     filterbank_.assign((size_t)cfg_.nMels, std::vector<float>((size_t)nBins, 0.0f));
 
     for (int m = 0; m < cfg_.nMels; ++m) {
-        const int   left   = binPoints[(size_t)m];
-        const int   center = binPoints[(size_t)(m + 1)];
-        const int   right  = binPoints[(size_t)(m + 2)];
+        // Slaney alan normu: enorm = 2 / (melF[m+2] - melF[m])
+        const double enorm = 2.0 / (melF[(size_t)(m + 2)] - melF[(size_t)m]);
 
-        for (int k = left; k < center; ++k)
-            if (k >= 0 && k < nBins)
-                filterbank_[(size_t)m][(size_t)k] =
-                    (float)(k - left) / (float)(center - left);
-
-        for (int k = center; k < right; ++k)
-            if (k >= 0 && k < nBins)
-                filterbank_[(size_t)m][(size_t)k] =
-                    (float)(right - k) / (float)(right - center);
+        for (int k = 0; k < nBins; ++k) {
+            const double lower = (fftFreqs[(size_t)k] - melF[(size_t)m])
+                                 / fdiff[(size_t)m];
+            const double upper = (melF[(size_t)(m + 2)] - fftFreqs[(size_t)k])
+                                 / fdiff[(size_t)(m + 1)];
+            const double w = std::max(0.0, std::min(lower, upper));
+            filterbank_[(size_t)m][(size_t)k] = (float)(w * enorm);
+        }
     }
 }
 
@@ -110,52 +128,6 @@ std::vector<float> MelSpectrogram::fftPowerFrame(const float* frame,
         power[(size_t)k] = re * re + im * im;
     }
     return power;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-std::vector<float> MelSpectrogram::powerToDb(const std::vector<float>& power)
-{
-    // librosa.power_to_db(S, ref=np.max)
-    // out = 10 * log10(S / ref), clipped to top_db=80
-    const float refVal = *std::max_element(power.begin(), power.end());
-    const float ref    = std::max(refVal, 1e-10f);
-
-    std::vector<float> db(power.size());
-    for (size_t i = 0; i < power.size(); ++i)
-        db[i] = 10.0f * std::log10(std::max(power[i], 1e-10f) / ref);
-
-    // Clip: max - 80 dB
-    const float minDb = *std::max_element(db.begin(), db.end()) - 80.0f;
-    for (auto& v : db)
-        v = std::max(v, minDb);
-
-    return db;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-void MelSpectrogram::zScoreNormalize(std::vector<float>& data,
-                                     int nMels, int nFrames)
-{
-    for (int m = 0; m < nMels; ++m) {
-        float* row = data.data() + m * nFrames;
-
-        // Mean
-        float mean = 0.0f;
-        for (int t = 0; t < nFrames; ++t) mean += row[t];
-        mean /= (float)nFrames;
-
-        // Std
-        float var = 0.0f;
-        for (int t = 0; t < nFrames; ++t) {
-            float d = row[t] - mean;
-            var += d * d;
-        }
-        const float std = std::sqrt(var / (float)nFrames);
-        const float safeStd = std < 1e-8f ? 1.0f : std;
-
-        for (int t = 0; t < nFrames; ++t)
-            row[t] = (row[t] - mean) / safeStd;
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -195,21 +167,23 @@ std::vector<float> MelSpectrogram::compute(const float* samples,
         }
     }
 
-    // power_to_db — frame bazinda degil, tum matris uzerinden
-    const float refVal = *std::max_element(melSpec.begin(), melSpec.end());
-    const float ref    = std::max(refVal, 1e-10f);
+    // power_to_db(ref=1.0, top_db=80) — librosa ile birebir.
+    // ref=1.0 oldugundan -10*log10(ref)=0; mutlak seviye korunur.
     for (auto& v : melSpec)
-        v = 10.0f * std::log10(std::max(v, 1e-10f) / ref);
+        v = 10.0f * std::log10(std::max(v, 1e-10f));
 
-    // Clip -80 dB
+    // top_db: max(db, db.max() - 80)  (matris geneli max uzerinden)
     const float maxDb = *std::max_element(melSpec.begin(), melSpec.end());
     const float minDb = maxDb - 80.0f;
     for (auto& v : melSpec)
         v = std::max(v, minDb);
 
-    // Z-score normalize
+    // normalize: (db + 80) / 80 → ~[0,1] lineer (Python MEL_DB_MIN=-80).
+    // Not: clamp YOK — Python da clamp etmiyor; sessiz seslerde deger hafif
+    // negatif/1-alti olabilir, bu kasitli (egitimle ayni).
     if (cfg_.normalize)
-        zScoreNormalize(melSpec, cfg_.nMels, nFrames);
+        for (auto& v : melSpec)
+            v = (v + 80.0f) / 80.0f;
 
     return melSpec;  // (nMels * nFrames) row-major
 }

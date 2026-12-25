@@ -25,6 +25,12 @@ SynthV3Editor::paramsForFrame(const char* frame)
 }
 
 // ── Constructor ───────────────────────────────────────────────────────────────
+static const ParamDescriptor kMasterParams[] = {
+    {"master_volume", 0.80f, 0.0f, 1.0f, "master", "continuous"},
+    {"master_pan",    0.50f, 0.0f, 1.0f, "master", "bipolar"},
+    {"master_tune",   0.50f, 0.0f, 1.0f, "master", "bipolar"},
+};
+
 SynthV3Editor::SynthV3Editor(SynthV3Processor& p)
     : AudioProcessorEditor(&p), processor_(p)
 {
@@ -35,7 +41,11 @@ SynthV3Editor::SynthV3Editor(SynthV3Processor& p)
             name, paramsForFrame(frame), apvts, p.getBypassParam(frame));
     };
 
-    master_ = make("master", "Master");
+    {
+        std::vector<const ParamDescriptor*> mps;
+        for (const auto& d : kMasterParams) mps.push_back(&d);
+        master_ = std::make_unique<FrameSection>("Master", mps, apvts, nullptr);
+    }
     oscA_   = make("osc_a",  "OSC A");
     oscB_   = make("osc_b",  "OSC B");
     noise_  = make("noise",  "Noise");
@@ -141,7 +151,8 @@ void SynthV3Editor::resized()
         return h;
     };
 
-    const int r0 = jmax(master_->getPreferredHeight(jmax(1, W / 2 - kP)), kDH);
+    const int kMinTopRow = 2 * (24 + kP) + kDH; // 2 button rows + drop zone min
+    const int r0 = jmax(master_->getPreferredHeight(jmax(1, W / 2 - kP)), kMinTopRow);
     const int r1 = rowH({ {oscA_.get(), 0.5f},    {oscB_.get(), 0.5f} });
     const int r2 = rowH({ {noise_.get(), 1.0f/3}, {filter_.get(), 2.0f/3} });
     const int r3 = rowH({ {env1_.get(), 0.5f},    {env2_.get(), 0.5f} });
@@ -241,9 +252,10 @@ void SynthV3Editor::processFile(const File& file)
     dropZone_.repaint();
 
     processor_.getInferenceEngine().runInference(file,
-        [this](const std::vector<float>& params, const String& error) {
+        [this](const std::vector<float>& params, const std::vector<bool>& bypass,
+               int lfoCount, const String& error) {
             if (!error.isEmpty()) { setStatus("Error: " + error, true); return; }
-            processor_.applyInferenceResult(params);
+            processor_.applyInferenceResult(params, bypass, lfoCount);
             setStatus("Done — " + String(params.size()) + " params applied");
         });
 }

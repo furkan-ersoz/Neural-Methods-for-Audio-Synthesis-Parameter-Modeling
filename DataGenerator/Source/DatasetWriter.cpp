@@ -126,7 +126,7 @@ void DatasetWriter::run()
         {
             const int idx = written + 1;
 
-            // ── Legacy 3-render path ──────────────────────────────────────────
+            // ── Yalnizca full mix render et ───────────────────────────────────
             engine->setBypassFlags(bypassFlags);
             engine->setParamValues(paramValues);
             engine->reset();
@@ -136,27 +136,8 @@ void DatasetWriter::run()
                 continue;
             }
 
-            std::vector<bool> filteredFlags = bypassFlags;
-            filteredFlags[3] = filteredFlags[4] = filteredFlags[5] = filteredFlags[6] = true;
-            filteredFlags[7] = filteredFlags[8] = true;
-            engine->setBypassFlags(filteredFlags);
-            engine->setParamValues(paramValues);
-            engine->reset();
-            renderAndWrite(*engine, samplesDir, idx, "_filtered");
-
-            std::vector<bool> oscFlags = filteredFlags;
-            oscFlags[2] = true;
-            engine->setBypassFlags(oscFlags);
-            engine->setParamValues(paramValues);
-            engine->reset();
-            renderAndWrite(*engine, samplesDir, idx, "_osc");
-
-            engine->setBypassFlags(bypassFlags);
-
-            const auto nameFull     = juce::String::formatted("sample_%05d_full.wav",     idx);
-            const auto nameOsc      = juce::String::formatted("sample_%05d_osc.wav",      idx);
-            const auto nameFiltered = juce::String::formatted("sample_%05d_filtered.wav", idx);
-            writeCsvRow(nameFull, paramValues, bypassFlags, nameOsc, nameFiltered);
+            const auto nameFull = juce::String::formatted("sample_%05d_full.wav", idx);
+            writeCsvRow(nameFull, paramValues, bypassFlags);
         }
         else // AllFrames / SelectedFrames
         {
@@ -344,26 +325,8 @@ DatasetWriter::ParallelRunResult DatasetWriter::runParallel(const juce::File& sa
                     continue;
                 }
 
-                std::vector<bool> filteredFlags = task.bypassFlags;
-                filteredFlags[3] = filteredFlags[4] = filteredFlags[5] = filteredFlags[6] = true;
-                filteredFlags[7] = filteredFlags[8] = true;
-                engine->setBypassFlags(filteredFlags);
-                engine->setParamValues(task.paramValues);
-                engine->reset();
-                renderAndWrite(*engine, samplesDir, idx, "_filtered");
-
-                std::vector<bool> oscFlags = filteredFlags;
-                oscFlags[2] = true;
-                engine->setBypassFlags(oscFlags);
-                engine->setParamValues(task.paramValues);
-                engine->reset();
-                renderAndWrite(*engine, samplesDir, idx, "_osc");
-
-                const auto nameOsc      = juce::String::formatted("sample_%05d_osc.wav",      idx);
-                const auto nameFiltered = juce::String::formatted("sample_%05d_filtered.wav", idx);
-
                 std::lock_guard<std::mutex> lock(csvMutex_);
-                writeCsvRow(nameFull, task.paramValues, task.bypassFlags, nameOsc, nameFiltered);
+                writeCsvRow(nameFull, task.paramValues, task.bypassFlags);
             }
             else // AllFrames / SelectedFrames
             {
@@ -706,8 +669,7 @@ bool DatasetWriter::openCsv(const juce::File& csvFile,
             header += ";" + juce::String(d.name.data());
         header += ";bypass_osc_b;bypass_noise;bypass_filter"
                   ";bypass_lfo1;bypass_lfo2;bypass_lfo3;bypass_lfo4"
-                  ";bypass_reverb;bypass_delay;bypass_env1"
-                  ";filename_osc;filename_filtered\n";
+                  ";bypass_reverb;bypass_delay;bypass_env1\n";
         csvStream_->writeText(header, false, false, nullptr);
     }
     else // AllFrames / SelectedFrames
@@ -737,12 +699,10 @@ bool DatasetWriter::openCsv(const juce::File& csvFile,
     return true;
 }
 
-// FinalOnly mode CSV row — signature and behaviour unchanged
+// FinalOnly mode CSV row — yalnizca full WAV + params + bypass flag'leri
 void DatasetWriter::writeCsvRow(const juce::String& filenameFull,
                                  const std::vector<float>& values,
-                                 const std::vector<bool>& bypassFlags,
-                                 const juce::String& filenameOsc,
-                                 const juce::String& filenameFiltered)
+                                 const std::vector<bool>& bypassFlags)
 {
     if (!csvStream_) return;
 
@@ -751,7 +711,7 @@ void DatasetWriter::writeCsvRow(const juce::String& filenameFull,
         row += ";" + juce::String::formatted("%.6f", v);
     for (bool b : bypassFlags)
         row += ";" + juce::String(b ? 1 : 0);
-    row += ";" + filenameOsc + ";" + filenameFiltered + "\n";
+    row += "\n";
 
     csvStream_->writeText(row, false, false, nullptr);
     csvStream_->flush();

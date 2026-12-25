@@ -128,6 +128,8 @@ int main(int argc, char* argv[]) {
     int    numWorkers  = parseInt  (getScalar(cfg, "num_workers",
                               std::to_string(std::thread::hardware_concurrency()), warnedDefaults),
                               static_cast<int>(std::thread::hardware_concurrency()));
+    // render_mode: all_frames (varsayilan) | final_only (sadece full WAV) | selected
+    std::string renderModeStr = getScalar(cfg, "render_mode", "all_frames", warnedDefaults);
     // CLI overrides
     if (cliN    >= 0) numSamples = cliN;
     if (cliSeed >= 0) seed       = cliSeed;
@@ -190,7 +192,9 @@ int main(int argc, char* argv[]) {
     settings.baseSeed     = static_cast<uint32_t>(seed);
     settings.maxDuration  = maxDuration;
     settings.numWorkers   = juce::jmax(1, numWorkers);
-    settings.renderMode   = DataGen::RenderMode::AllFrames;
+    settings.renderMode   = (renderModeStr == "final_only") ? DataGen::RenderMode::FinalOnly
+                          : (renderModeStr == "selected")   ? DataGen::RenderMode::SelectedFrames
+                                                            : DataGen::RenderMode::AllFrames;
     settings.synthFactory = [&synthName]{ return SynthRegistry::instance().create(synthName); };
 
     // DatasetWriter manages S{N}D{M} session subdirs — pass the datasets root directly
@@ -224,11 +228,12 @@ int main(int argc, char* argv[]) {
         fs.reverb = get("reverb", true);
         fs.delay  = get("delay",  true);
 
-        // if any frame is false, use SelectedFrames mode
+        // if any frame is false, use SelectedFrames mode — ama final_only
+        // acikca istendiyse override etme.
         bool anyFalse = !fs.osc_a || !fs.osc_b || !fs.noise  || !fs.filter ||
                         !fs.env1  || !fs.env2  || !fs.lfo1   || !fs.lfo2   ||
                         !fs.lfo3  || !fs.lfo4  || !fs.reverb || !fs.delay;
-        if (anyFalse)
+        if (anyFalse && settings.renderMode != DataGen::RenderMode::FinalOnly)
             settings.renderMode = DataGen::RenderMode::SelectedFrames;
     }
 

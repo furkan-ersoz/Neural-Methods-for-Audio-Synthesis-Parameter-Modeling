@@ -1,0 +1,12 @@
+# DataGenerator CLI — CLI test seti: 50 ornek, SADECE full WAV (frame render yok).
+# render_mode: final_only → DatasetWriter yalnizca full mix'i kaydeder, CSV'de
+# filename_frameNN kolonlari olmaz. Plugin'e surukleyip inference testi icin.
+
+synth:        SynthV3
+profile:      DataGeneration
+n:            50
+seed:         777
+max_duration: 4.0
+output_dir: ../../synths/SynthV3/datasets
+
+render_mode:  final_only

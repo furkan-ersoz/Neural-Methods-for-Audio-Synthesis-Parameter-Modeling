@@ -19,20 +19,22 @@ struct FrameSpec {
     bool        hasPrevMel;
 };
 
+// Exp017 exports — door=model012, tum frame'ler model011.
+// prevParamsDim sadece meta.json eksikse fallback; gercek deger meta'dan okunur.
 constexpr FrameSpec kFrameSpecs[] = {
-    {"door",   "model002_door.onnx",   0,  false},
-    {"osc_a",  "model003_osc_a.onnx",  0,  true},
-    {"osc_b",  "model004_osc_b.onnx",  9,  true},
-    {"noise",  "model005_noise.onnx",  20, true},
-    {"filter", "model006_filter.onnx", 23, true},
-    {"env1",   "model007_env1.onnx",   29, true},
-    {"env2",   "model007_env2.onnx",   36, true},
-    {"lfo1",   "model008_lfo1.onnx",   43, true},
-    {"lfo2",   "model008_lfo2.onnx",   47, true},
-    {"lfo3",   "model008_lfo3.onnx",   51, true},
-    {"lfo4",   "model008_lfo4.onnx",   55, true},
-    {"reverb", "model009_reverb.onnx", 59, true},
-    {"delay",  "model010_delay.onnx",  65, true},
+    {"door",   "model012_door.onnx",   0,  false},
+    {"osc_a",  "model011_osc_a.onnx",  0,  true},
+    {"osc_b",  "model011_osc_b.onnx",  10, true},
+    {"noise",  "model011_noise.onnx",  20, true},
+    {"filter", "model011_filter.onnx", 23, true},
+    {"env1",   "model011_env1.onnx",   29, true},
+    {"env2",   "model011_env2.onnx",   36, true},
+    {"lfo1",   "model011_lfo1.onnx",   43, true},
+    {"lfo2",   "model011_lfo2.onnx",   47, true},
+    {"lfo3",   "model011_lfo3.onnx",   51, true},
+    {"lfo4",   "model011_lfo4.onnx",   55, true},
+    {"reverb", "model011_reverb.onnx", 59, true},
+    {"delay",  "model011_delay.onnx",  65, true},
 };
 
 juce::File metaFileFor(const juce::File& exportsDir, const juce::String& onnxFile)
@@ -208,7 +210,7 @@ void InferenceEngine::run()
 
         if (! loadAudio(file, samples, sampleRate)) {
             juce::MessageManager::callAsync([callback] {
-                callback({}, "Could not load audio file.");
+                callback({}, {}, 0, "Could not load audio file.");
             });
             continue;
         }
@@ -243,14 +245,14 @@ void InferenceEngine::run()
 
         if (params.empty()) {
             juce::MessageManager::callAsync([callback] {
-                callback({}, "ONNX inference failed.");
+                callback({}, {}, 0, "ONNX inference failed.");
             });
             continue;
         }
 
         // ── Callback — GUI thread ─────────────────────────────────────────
-        juce::MessageManager::callAsync([callback, params] {
-            callback(params, {});
+        juce::MessageManager::callAsync([callback, params, bypassFlags, lfoCount] {
+            callback(params, bypassFlags, lfoCount, {});
         });
     }
 }
@@ -329,9 +331,11 @@ std::vector<float> InferenceEngine::runSequentialPipeline(const std::vector<floa
             doorInputNames, &doorInput, 1,
             doorOutputNames, 2);
 
-        const float* bypassLogits = doorOutputs[0].GetTensorData<float>();
+        // model012.forward "bypass_flags" zaten Sigmoid [0,1] — TEKRAR sigmoid YOK
+        // (yoksa cift sigmoid → her flag >0.5 → tum frame'ler daima bypassed).
+        const float* bypassProbs = doorOutputs[0].GetTensorData<float>();
         for (int i = 0; i < 5; ++i)
-            bypassFlagsOut[(size_t)i] = (1.0f / (1.0f + std::exp(-bypassLogits[i]))) > 0.5f;
+            bypassFlagsOut[(size_t)i] = bypassProbs[i] > 0.5f;
 
         const float* lfoLogits  = doorOutputs[1].GetTensorData<float>();
         const auto   lfoShape   = doorOutputs[1].GetTensorTypeAndShapeInfo().GetShape();
