@@ -39,7 +39,8 @@ public:
     static constexpr int kCopies = 7;
 
     void prepare(double sampleRate, const WavetableBank& bank);
-    void start() noexcept;
+    // staggerTicks delays the first rebuild so that a chord's voices do not all rebuild in the same tick.
+    void start(int staggerTicks = 0) noexcept;
 
     // Call before every kControlTick samples. An FM carrier needs its modulator, already controlled for this tick
     // but not yet advanced.
@@ -48,6 +49,7 @@ public:
     // Adds n <= kControlTick oversampled samples. fm is the modulator signal or nullptr.
     void render(float* left, float* right, int n, const float* fm) noexcept;
     void renderModulator(float* out, int n) noexcept; // reads the centre copy without advancing it
+    void copyCycle(float* out, int n) const noexcept; // the current period, resampled for displays
     void skip(int n) noexcept;                        // advances the phases of an inaudible oscillator
 
 private:
@@ -84,7 +86,7 @@ private:
     float frequency_ = 440.0f, cents_ = -1.0f;
     float fmDepth_ = 0.0f, fmDepthTarget_ = 0.0f;
     float fmGain_ = 1.0f, fmGainTarget_ = 1.0f;
-    int ticksToMakeUp_ = 0;
+    int ticksToMakeUp_ = 0, ticksToRebuild_ = 0;
     float offsetLeft_ = 0.0f, offsetRight_ = 0.0f, offsetRate_ = 0.0f; // running mean of the FM output
     std::array<std::uint32_t, kCopies> phase_{}, increment_{};
     std::array<float, kCopies> ratio_{}, left_{}, right_{}, leftTarget_{}, rightTarget_{};

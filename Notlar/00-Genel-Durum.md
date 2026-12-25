@@ -42,6 +42,7 @@ Bu sesler kendi synth'imizden geldi. Gerçek kayıtlarla henüz hiç ölçüm ya
 | [08-V4-Motor-Plani.md](08-V4-Motor-Plani.md) | V4 kararları, parametreler, fazlar ve testler |
 | [09-V4-Code-Promptu.md](09-V4-Code-Promptu.md) | Claude Code için motor promptu |
 | [10-Model-Plani-Sonra.md](10-Model-Plani-Sonra.md) | Model fikirleri, şu an kapsam dışı |
+| [11-V4-Kararlar.md](11-V4-Kararlar.md) | V4 yapılırken verilen kararlar ve gerekçeleri |
 | `olcumler/` | Bu sayıları üreten testler ve ham sonuçlar |
 
 ## Kanıt düzeyi

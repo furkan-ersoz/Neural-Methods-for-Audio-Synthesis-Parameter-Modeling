@@ -1,6 +1,8 @@
 // Usage: SynthV4RenderSamples <output folder>   writes the listening examples
 //        SynthV4RenderSamples --bench           measures processor load
+#include "Filter.h"
 #include "OscRig.h"
+#include "SourceMixer.h"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -100,6 +102,65 @@ void renderB1(const std::filesystem::path& folder) {
     }
 }
 
+void renderB2(const std::filesystem::path& folder) {
+    const auto& bank = WavetableBank::shared();
+    auto work = std::make_unique<CycleWorkspace>();
+    NoiseColors colors;
+    colors.prepare(kRate);
+    const auto run = [&](double seconds, const std::function<void(double, SourceSettings&, FilterSettings&)>& update) {
+        auto mixer = std::make_unique<SourceMixer>();
+        mixer->prepare(kRate, bank);
+        Filter filter;
+        filter.prepare(kRate * kOversampling);
+        Decimator decimator;
+        decimator.prepare();
+        OscRig::Output out;
+        constexpr int base = kControlTick / kOversampling;
+        const int n = samples(seconds) / base * base;
+        out.left.resize((size_t) n);
+        out.right.resize((size_t) n);
+        SourceSettings s;
+        s.a.position = s.b.position = 0.5f;
+        s.a.frequency = s.b.frequency = (float) noteHz(36);
+        FilterSettings f;
+        for (int pos = 0; pos < n; pos += base) {
+            float l[kControlTick], r[kControlTick];
+            update(pos / kRate / seconds, s, f);
+            s.noise = colors.at(s.b.position);
+            mixer->control(s, *work);
+            mixer->render(l, r, kControlTick);
+            filter.control(f, pos == 0);
+            filter.process(l, r, kControlTick);
+            decimator.process(l, r, &out.left[(size_t) pos], &out.right[(size_t) pos], base);
+        }
+        return out;
+    };
+    const auto sweep = [](double x) { return (float) (60.0 * std::pow(200.0, 1.0 - std::abs(2.0 * x - 1.0))); };
+    {
+        Take t;
+        t.add(run(6.0, [](double x, auto& s, auto& f) { s.gainNoise = 0.4f; s.b.position = (float) x; f.type = FilterType::off; }), 0, 0.4f);
+        t.write(folder / "B2_1_noise_koyudan_parlaga.wav");
+    }
+    {
+        Take t;
+        for (int i = 1; i <= 5; ++i)
+            t.add(run(3.0, [&](double x, auto& s, auto& f) { s.gainA = 0.5f; s.a.unisonCents = 12.0f; f = {(FilterType) i, sweep(x), 0.55f, 0.0f}; }), (i - 1) * 3.15, 0.35f);
+        t.write(folder / "B2_2_filtre_tipleri.wav");
+    }
+    {
+        Take t;
+        const float resonances[] = {0.0f, 0.35f, 0.7f, 1.0f};
+        for (int i = 0; i < 4; ++i)
+            t.add(run(2.5, [&](double x, auto& s, auto& f) { s.gainA = 0.5f; f = {FilterType::lp24, sweep(x), resonances[i], 0.0f}; }), i * 2.65, 0.35f);
+        t.write(folder / "B2_3_rezonans_0_35_70_100.wav");
+    }
+    {
+        Take t;
+        t.add(run(6.0, [](double x, auto& s, auto& f) { s.gainA = 0.35f; s.gainB = 0.35f; s.b.frequency = s.a.frequency * 1.004f; f = {FilterType::lp24, 900.0f, 0.4f, (float) (24.0 * x)}; }), 0, 0.4f);
+        t.write(folder / "B2_4_drive_0_24.wav");
+    }
+}
+
 void bench() {
     const auto& bank = WavetableBank::shared();
     struct Voice { Oscillator a, b; };
@@ -145,7 +206,9 @@ void bench() {
 int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
-    std::filesystem::create_directories(argv[1]);
-    renderB1(argv[1]);
+    const std::filesystem::path root = argv[1];
+    for (const char* stage : {"B1", "B2"}) std::filesystem::create_directories(root / stage);
+    renderB1(root / "B1");
+    renderB2(root / "B2");
     return 0;
 }

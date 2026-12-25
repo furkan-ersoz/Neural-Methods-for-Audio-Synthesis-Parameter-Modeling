@@ -60,6 +60,8 @@ Aralıklar gerçek birimle tanımlanır (Hz, ms, dB, yarım ton). Log eğri yaln
 
 ### Kesinleşen ayrıntılar (25 Aralık 2026)
 
+Bütün kararların gerekçeleri: [11-V4-Kararlar.md](11-V4-Kararlar.md)
+
 Birim, aralık, eğri ve varsayılanların tek kaynağı `synths/SynthV4/schema/synth_v4.json`.
 
 - **Unison:** Sabit 7 kopya. Knob detune (0–50 cent) ve stereo genişliğini birlikte açar, 0'da tek ses kalır.
@@ -162,7 +164,7 @@ Motor bitince ayrı bir promptla başlar.
 ## Durum
 - [x] A. Zemin (Cubase'de açılış henüz denenmedi)
 - [x] B1. Osilatör ve wavetable
-- [ ] B2. Noise, mikser, filtre
+- [x] B2. Noise, mikser, filtre
 - [ ] B3. Zarflar, LFO, modülasyon
 - [ ] B4. Sesler ve MIDI
 - [ ] B5. Efektler ve dayanıklılık

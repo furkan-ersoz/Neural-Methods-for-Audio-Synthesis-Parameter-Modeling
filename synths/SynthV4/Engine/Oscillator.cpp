@@ -72,7 +72,8 @@ void Oscillator::prepare(double sampleRate, const WavetableBank& bank) {
     start();
 }
 
-void Oscillator::start() noexcept {
+void Oscillator::start(int staggerTicks) noexcept {
+    ticksToRebuild_ = staggerTicks;
     started_ = false;
     modulatorValid_ = false;
     cents_ = -1.0f;
@@ -131,7 +132,9 @@ void Oscillator::control(const OscSettings& s, CycleWorkspace& work, bool buildM
     if (!started_) fmDepth_ = fmDepthTarget_;
 
     const bool fading = started_ && (player_.fade < 1.0f || modulator_.fade < 1.0f);
-    if (!fading) {
+    const bool waiting = started_ && ticksToRebuild_ > 0;
+    if (waiting) --ticksToRebuild_;
+    if (!fading && !waiting) {
         const bool changed = !started_ || !key_.matches(key);
         if (changed) {
             build(key, work, player_.next());
@@ -288,6 +291,11 @@ void Oscillator::renderModulator(float* out, int n) noexcept {
             modulator_.fade = std::min(1.0f, modulator_.fade + fadeStep_);
         }
     }
+}
+
+void Oscillator::copyCycle(float* out, int n) const noexcept {
+    const Cycle& cycle = player_.cycles[(size_t) player_.current];
+    for (int i = 0; i < n; ++i) out[i] = cycle.read((std::uint32_t) (kPhaseRange * i / n));
 }
 
 void Oscillator::skip(int n) noexcept {
