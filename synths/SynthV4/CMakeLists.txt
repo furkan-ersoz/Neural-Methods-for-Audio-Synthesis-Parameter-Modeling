@@ -14,8 +14,12 @@ add_custom_command(
 # ─── Motor (JUCE'siz) ───────────────────────────────────────────────────────
 add_library(SynthV4Engine STATIC
         ${SSV4_GENERATED}/Params.gen.h
+        Engine/Decimator.cpp
+        Engine/Fft.cpp
+        Engine/Oscillator.cpp
         Engine/ParamCodec.cpp
-        Engine/SynthEngine.cpp)
+        Engine/SynthEngine.cpp
+        Engine/WavetableBank.cpp)
 target_include_directories(SynthV4Engine PUBLIC Engine ${SSV4_GENERATED})
 target_compile_features(SynthV4Engine PUBLIC cxx_std_17)
 target_compile_options(SynthV4Engine PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
@@ -45,8 +49,12 @@ target_link_libraries(SynthV4Plugin
         PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # ─── Testler ────────────────────────────────────────────────────────────────
-add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp)
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp)
+target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
+
+add_executable(SynthV4RenderSamples Tests/RenderSamples.cpp)
+target_link_libraries(SynthV4RenderSamples PRIVATE SynthV4Engine)
 
 add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp)
 target_link_libraries(SynthV4PluginTests PRIVATE SynthV4Plugin)
@@ -62,7 +70,7 @@ target_compile_definitions(SynthV4HostTests PRIVATE
         SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
 add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 
-foreach(group Params Engine)
+foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
 add_test(NAME Plugin COMMAND SynthV4PluginTests)

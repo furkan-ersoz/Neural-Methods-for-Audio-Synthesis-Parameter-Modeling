@@ -71,6 +71,13 @@ Birim, aralık, eğri ve varsayılanların tek kaynağı `synths/SynthV4/schema/
 - **Filtre off** iken drive da kapalıdır.
 - **Voice stealing:** Çalınan ses kendi yerinde 4 ms'de söner, yeni nota boş yerde hemen başlar.
 
+**Osilatör (B1):**
+- Warp dalganın bir periyoduna uygulanır, periyot frekans alanında bant sınırlanır ve wavetable gibi çalınır. Değişiklikler yaklaşık 3 ms'lik geçişle duyulur. FM örnek örnek hesaplanır.
+- 2 kat örnekleme testleri geçti, 4 kata çıkılmadı. Örnekleme düşürücünün gecikmesi 48 örnek.
+- **Bend:** ilk yarım periyot %50'den %5'e daralır. **Sync:** oran 1–8 kat, periyot boyunca azalan seviye tam sayı oranlarda da perdeyi korur. **Fold:** 1–6 kat sürme, düz dalgalar susmasın diye içine sine karışır. **FM:** en yüksek modülasyon indeksi 5, B'nin 32 harmoniğe kadarı kullanılır.
+- Wavetable kareleri ve warp miktarı gürlüğü değiştirmez. Telafi 20 kHz altına göre hesaplanır.
+- Dinleme örnekleri: `SynthV4RenderSamples <klasör>`, işlem yükü: `SynthV4RenderSamples --bench`.
+
 Derleme klasörü `~/ss-v4-build` (repo exFAT diskte):
 
 ```bash
@@ -154,7 +161,7 @@ Motor bitince ayrı bir promptla başlar.
 
 ## Durum
 - [x] A. Zemin (Cubase'de açılış henüz denenmedi)
-- [ ] B1. Osilatör ve wavetable
+- [x] B1. Osilatör ve wavetable
 - [ ] B2. Noise, mikser, filtre
 - [ ] B3. Zarflar, LFO, modülasyon
 - [ ] B4. Sesler ve MIDI
