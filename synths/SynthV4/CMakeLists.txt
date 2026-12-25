@@ -26,6 +26,7 @@ add_library(SynthV4Engine STATIC
         Engine/SourceMixer.cpp
         Engine/SynthEngine.cpp
         Engine/Voice.cpp
+        Engine/VoiceManager.cpp
         Engine/WavetableBank.cpp)
 target_include_directories(SynthV4Engine PUBLIC Engine ${SSV4_GENERATED})
 target_compile_features(SynthV4Engine PUBLIC cxx_std_17)
@@ -51,12 +52,14 @@ target_compile_definitions(SynthV4Plugin PUBLIC
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0)
+target_compile_definitions(SynthV4Plugin PRIVATE JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
+target_sources(SynthV4Plugin_Standalone PRIVATE Plugin/StandaloneApp.cpp)
 target_link_libraries(SynthV4Plugin
         PRIVATE juce::juce_audio_utils
         PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # ─── Testler ────────────────────────────────────────────────────────────────
-add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp)
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
 
@@ -77,7 +80,7 @@ target_compile_definitions(SynthV4HostTests PRIVATE
         SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
 add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 
-foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation)
+foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
 add_test(NAME Plugin COMMAND SynthV4PluginTests)

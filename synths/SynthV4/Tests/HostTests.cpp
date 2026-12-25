@@ -34,6 +34,7 @@ TEST(Host, vst3LoadsWithEveryParameter) {
     juce::AudioBuffer<float> audio(juce::jmax(2, plugin->getTotalNumOutputChannels()), 256);
     juce::MidiBuffer midi;
     midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0);
-    plugin->processBlock(audio, midi);
+    for (int i = 0; i < 20; ++i) { plugin->processBlock(audio, midi); midi.clear(); }
+    CHECK_MSG(audio.getRMSLevel(0, 0, 256) > 0.03f, std::to_string(audio.getRMSLevel(0, 0, 256)));
     plugin->releaseResources();
 }

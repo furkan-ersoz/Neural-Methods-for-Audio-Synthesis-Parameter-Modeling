@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <stdexcept>
 #include <vector>
 
 // Double-precision measurement code, deliberately independent of the engine's own FFT.
@@ -58,6 +59,7 @@ inline void fft(std::vector<std::complex<double>>& a) {
 
 // Power spectrum of the last n samples with a 4-term Blackman-Harris window (sidelobes below -92 dB).
 inline std::vector<double> power(const Signal& x, size_t n) {
+    if (x.size() < n) throw std::runtime_error("analysis window is longer than the signal");
     std::vector<std::complex<double>> a(n);
     const size_t offset = x.size() - n;
     for (size_t i = 0; i < n; ++i) {

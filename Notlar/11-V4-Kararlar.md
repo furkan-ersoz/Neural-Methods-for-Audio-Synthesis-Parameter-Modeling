@@ -34,3 +34,19 @@
 | Sample & hold dizisi her notada aynı | Aynı patch hep aynı sesi verir |
 | Seviye modülasyonu yalnızca kısar | Patch seviyesi hiçbir zaman aşılmaz |
 | Knob hareketleri 8 ms'de yumuşatılıyor, zarf süreleri ve seçimler hemen değişiyor | Zipper sesi yok |
+
+## B4. Voice, MIDI, Standalone
+| Karar | Neden |
+|---|---|
+| Aynı anda 16 nota, arkada 32 yuva | Çalınan voice kendi yuvasında 4 ms söner, yeni nota beklemeden başlar |
+| Çalma sırası: en kısık bırakılmış, pedalla tutulan en eski, tuşu basılı en eski | Kulağın en az fark edeceği nota gider |
+| Aynı notaya tekrar basınca eskisi normal release'e girer | Doğal duyulur, pedal altında birikme olmaz |
+| Motor 16 örneklik sabit adımlarla çalışır | Sonuç host'un blok boyutundan bağımsız, birebir aynı |
+| Toplam gecikme 64 örnek (44,1 kHz'de 1,5 ms), host'a bildiriliyor | Cubase telafi eder |
+| Bütün MIDI kanalları dinlenir, aftertouch yok sayılır | Aftertouch'ın patch'te karşılığı yok |
+| CC120 4 ms'de susturur, CC123 pedal dahil her şeyi bırakır | "Panic" her zaman çalışsın |
+| Voice toplamı 0,5 ile çarpılır; tam velocity'de tek nota −18 dBFS RMS | Akorlara yer kalsın |
+| Standalone yeni bir klavyeyi ilk gördüğünde kendisi açar | JUCE'nin hazır uygulaması bunu yapmıyor |
+| Sanal MIDI portları (IAC, DAW çıkışları) kendiliğinden açılmaz | Aynı nota iki kez gelmesin |
+
+Standalone'un sessiz olmasının nedeni: denediğin sürümde motor henüz boştu. Q49 ayarlarda zaten açıktı.

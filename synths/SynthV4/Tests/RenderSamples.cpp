@@ -3,6 +3,7 @@
 #include "Filter.h"
 #include "OscRig.h"
 #include "SourceMixer.h"
+#include "EngineRig.h"
 #include "VoiceRig.h"
 #include <chrono>
 #include <cstdio>
@@ -188,6 +189,45 @@ void renderB3(const std::filesystem::path& folder) {
            {P::lfo1_shape, (float) LfoShape::sampleHold}, {P::lfo1_rate, 8}, {P::lfo1_amount, 40}, {P::env1_sustain, 100}}, {33}, 5.0, 5.5, 1.0);
 }
 
+void renderB4(const std::filesystem::path& folder) {
+    using P = ParamId;
+    const auto play = [&](const char* name, const Patch& patch, std::vector<MidiEvent> events, double seconds) {
+        EngineRig rig;
+        for (const auto& [id, value] : patch) rig.set(id, value);
+        std::stable_sort(events.begin(), events.end(), [](const auto& a, const auto& b) { return a.at < b.at; });
+        const auto x = rig.play(events, seconds);
+        Take t;
+        t.add({x.left, x.right}, 0.0, 1.0f, 0.0, 0.0);
+        t.write(folder / name);
+    };
+    const auto chords = [](std::initializer_list<std::initializer_list<int>> list, double spacing, double hold) {
+        std::vector<MidiEvent> e;
+        double at = 0.0;
+        for (const auto& chord : list) {
+            for (int n : chord) { e.push_back({at, 0x90, n, 95}); e.push_back({at + hold, 0x80, n, 0}); }
+            at += spacing;
+        }
+        return e;
+    };
+    play("B4_1_varsayilan_patch.wav", {}, chords({{48}, {60}, {72}, {60, 64, 67}, {57, 60, 64, 69}}, 0.8, 0.6), 4.5);
+    play("B4_2_akorlar_uzun_release.wav", {{P::osc_a_unison, 14}, {P::filter_cutoff, 4500}, {P::env1_attack, 30}, {P::env1_release, 3000}},
+         chords({{48, 60, 64, 67, 71}, {45, 57, 60, 64, 69}, {41, 53, 57, 60, 65}, {43, 55, 59, 62, 67}}, 1.5, 1.4), 9.0);
+    std::vector<MidiEvent> fast;
+    for (int i = 0; i < 64; ++i) {
+        const int n = 48 + (i * 7) % 24;
+        fast.push_back({i * 0.09, 0x90, n, 50 + (i * 37) % 77});
+        fast.push_back({i * 0.09 + 0.05, 0x80, n, 0});
+    }
+    play("B4_3_hizli_notalar_velocity.wav", {{P::osc_a_position, 66}, {P::env1_release, 1500}, {P::velocity_amount, 80}}, fast, 8.0);
+    std::vector<MidiEvent> expressive{{0.0, 0x90, 57, 100}, {4.5, 0x80, 57, 0}};
+    for (int i = 0; i <= 100; ++i) {
+        const int up = (int) (8192 + 8191 * std::sin(3.14159 * i / 100.0));
+        expressive.push_back({0.8 + i * 0.01, 0xE0, up & 127, up >> 7});
+        expressive.push_back({2.2 + i * 0.015, 0xB0, 1, i * 127 / 100});
+    }
+    play("B4_4_pitch_bend_mod_wheel.wav", {{P::env1_sustain, 90}, {P::filter_cutoff, 3000}}, expressive, 5.2);
+}
+
 void bench() {
     const auto& bank = WavetableBank::shared();
     struct Voice { Oscillator a, b; };
@@ -234,9 +274,10 @@ int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
     const std::filesystem::path root = argv[1];
-    for (const char* stage : {"B1", "B2", "B3"}) std::filesystem::create_directories(root / stage);
+    for (const char* stage : {"B1", "B2", "B3", "B4"}) std::filesystem::create_directories(root / stage);
     renderB1(root / "B1");
     renderB2(root / "B2");
     renderB3(root / "B3");
+    renderB4(root / "B4");
     return 0;
 }

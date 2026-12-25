@@ -79,6 +79,21 @@ TEST(Plugin, processBlockDoesNotAllocate) {
     CHECK_EQ(seen, 0);
 }
 
+TEST(Plugin, playsNotes) {
+    juce::ScopedJuceInitialiser_GUI gui;
+    PluginProcessor plugin;
+    plugin.setPlayConfigDetails(0, 2, 44100.0, 512);
+    plugin.prepareToPlay(44100.0, 512);
+    CHECK(plugin.getLatencySamples() > 0);
+    juce::AudioBuffer<float> audio(2, 512);
+    juce::MidiBuffer midi;
+    plugin.processBlock(audio, midi);
+    CHECK(audio.getMagnitude(0, 512) <= 0.0f);
+    midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0);
+    for (int i = 0; i < 20; ++i) { plugin.processBlock(audio, midi); midi.clear(); }
+    CHECK_MSG(audio.getRMSLevel(0, 0, 512) > 0.03f, std::to_string(audio.getRMSLevel(0, 0, 512)));
+}
+
 TEST(Plugin, editorOpens) {
     juce::ScopedJuceInitialiser_GUI gui;
     PluginProcessor plugin;
