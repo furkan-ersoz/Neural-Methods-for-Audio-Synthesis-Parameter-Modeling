@@ -69,7 +69,7 @@ TEST(Engine, randomPatchesStayFinite) {
         const int note = (int) (random() * 127);
         const auto out = rig.play({{0.0, 0x90, note, 127}, {0.0, 0x90, 40, 90}, {0.04, 0x80, note, 0}}, 0.06);
         const double top = std::max(analysis::peak(out.left), analysis::peak(out.right));
-        CHECK_MSG(std::isfinite(top) && top < 20.0, std::to_string(patch) + " " + std::to_string(top));
+        CHECK_MSG(std::isfinite(top) && top <= 1.0, std::to_string(patch) + " " + std::to_string(top));
         if (patch % 10 == 0) rig.play({{0.0, 0xB0, 120, 0}}, 0.02);
     }
 }

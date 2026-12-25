@@ -253,6 +253,9 @@ TEST(Midi, outputDoesNotDependOnBlockSize) {
     for (int block : {512, 1, 37, 64, 2048}) {
         EngineRig rig;
         rig.set(ParamId::noise_level, -20);
+        rig.set(ParamId::delay_mix, 30);
+        rig.set(ParamId::delay_time, 60);
+        rig.set(ParamId::reverb_mix, 30);
         rig.set(ParamId::osc_a_unison, 10);
         const auto x = rig.play(e, 0.6, block).left;
         if (reference.empty()) reference = x;

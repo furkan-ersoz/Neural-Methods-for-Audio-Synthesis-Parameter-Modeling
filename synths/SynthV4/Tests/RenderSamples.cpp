@@ -228,6 +228,41 @@ void renderB4(const std::filesystem::path& folder) {
     play("B4_4_pitch_bend_mod_wheel.wav", {{P::env1_sustain, 90}, {P::filter_cutoff, 3000}}, expressive, 5.2);
 }
 
+void renderB5(const std::filesystem::path& folder) {
+    using P = ParamId;
+    const auto play = [&](const char* name, const Patch& patch, const std::vector<MidiEvent>& events, double seconds) {
+        EngineRig rig;
+        for (const auto& [id, value] : patch) rig.set(id, value);
+        const auto x = rig.play(events, seconds);
+        Take t;
+        t.add({x.left, x.right}, 0.0, 1.0f, 0.0, 0.0);
+        t.write(folder / name);
+    };
+    const auto notes = [](std::initializer_list<int> list, double spacing, double hold) {
+        std::vector<MidiEvent> e;
+        double at = 0.0;
+        for (int n : list) { e.push_back({at, 0x90, n, 100}); e.push_back({at + hold, 0x80, n, 0}); at += spacing; }
+        return e;
+    };
+    const Patch pluck{{P::env1_decay, 400}, {P::env1_sustain, 0}, {P::filter_cutoff, 700}, {P::env2_target, (float) ModTarget::cutoff}, {P::env2_amount, 55}, {P::env2_decay, 250}};
+    const auto with = [](Patch base, Patch extra) { std::vector<std::pair<ParamId, float>> all(base); all.insert(all.end(), extra); return all; };
+    const auto playAll = [&](const char* name, const std::vector<std::pair<ParamId, float>>& patch, const std::vector<MidiEvent>& e, double seconds) {
+        EngineRig rig;
+        for (const auto& [id, value] : patch) rig.set(id, value);
+        const auto x = rig.play(e, seconds);
+        Take t;
+        t.add({x.left, x.right}, 0.0, 1.0f, 0.0, 0.0);
+        t.write(folder / name);
+    };
+    playAll("B5_1_delay_375ms.wav", with(pluck, {{P::delay_mix, 35}, {P::delay_feedback, 50}}), notes({57, 64, 69, 72}, 0.75, 0.2), 6.0);
+    playAll("B5_2_reverb_kisa_1s.wav", with(pluck, {{P::reverb_mix, 45}, {P::reverb_decay, 1}}), notes({57, 64, 69, 72}, 0.6, 0.2), 4.5);
+    playAll("B5_3_reverb_uzun_8s.wav", with(pluck, {{P::reverb_mix, 50}, {P::reverb_decay, 8}, {P::reverb_tone, 9000}}), notes({57, 64, 69, 72}, 0.6, 0.2), 10.0);
+    std::vector<MidiEvent> loud;
+    for (int n : {36, 48, 55, 60, 64, 67, 71, 74}) { loud.push_back({0.0, 0x90, n, 127}); }
+    for (int n : {36, 48, 55, 60, 64, 67, 71, 74}) { loud.push_back({2.5, 0x80, n, 0}); }
+    play("B5_4_limiter_dolu_akor.wav", {{P::osc_a_level, 0}, {P::osc_b_level, 0}, {P::osc_a_unison, 20}, {P::filter_drive, 9}, {P::master_volume, 6}}, loud, 3.2);
+}
+
 void bench() {
     const auto& bank = WavetableBank::shared();
     struct Voice { Oscillator a, b; };
@@ -266,6 +301,29 @@ void bench() {
     run("unison, sync + fold, hepsi hareketli", 20, WarpA::sync, WarpA::fold, true, 36);
     run("unison, FM, hepsi hareketli", 20, WarpA::fm, WarpA::fold, true, 36);
     run("en agir: C0'dan baslayan sesler, sync + fold", 20, WarpA::sync, WarpA::fold, true, 12);
+
+    using P = ParamId;
+    const auto whole = [](const char* name, const Patch& patch) {
+        EngineRig rig;
+        for (const auto& [id, value] : patch) rig.set(id, value);
+        for (int i = 0; i < 16; ++i) rig.engine->midi(0x90, (std::uint8_t) (36 + 3 * i), 100);
+        float l[128], r[128];
+        double total = 0, worst = 0;
+        const int blocks = (int) (2.0 * kRate / 128);
+        for (int i = 0; i < blocks; ++i) {
+            const auto start = std::chrono::steady_clock::now();
+            rig.engine->render(l, r, 128);
+            const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+            total += t;
+            if (i > 4) worst = std::max(worst, t);
+        }
+        std::printf("%-52s %%%.1f   en agir 128'lik blok %%%.0f\n", name, 100 * total * kRate / (128.0 * blocks), 100 * worst * kRate / 128);
+    };
+    std::printf("Butun motor, 16 nota:\n");
+    whole("varsayilan patch", {{P::env1_sustain, 100}});
+    whole("iki osilator, unison, filtre, delay, reverb", {{P::env1_sustain, 100}, {P::osc_b_level, -6}, {P::osc_a_unison, 20}, {P::osc_b_unison, 20}, {P::filter_cutoff, 2000}, {P::filter_drive, 6}, {P::delay_mix, 30}, {P::reverb_mix, 30}});
+    whole("en agir: hareketli FM + fold, noise, efektler", {{P::env1_sustain, 100}, {P::osc_b_level, -6}, {P::osc_a_unison, 20}, {P::osc_b_unison, 20}, {P::osc_a_warp_type, (float) WarpA::fm}, {P::osc_a_warp_amt, 50}, {P::osc_b_warp_type, (float) WarpB::fold}, {P::osc_b_warp_amt, 50},
+          {P::lfo1_target, (float) ModTarget::oscAWarp}, {P::lfo1_amount, 50}, {P::lfo2_target, (float) ModTarget::oscBPosition}, {P::lfo2_amount, 50}, {P::noise_level, -20}, {P::filter_cutoff, 2000}, {P::filter_drive, 6}, {P::delay_mix, 30}, {P::reverb_mix, 30}});
 }
 
 } // namespace
@@ -274,10 +332,11 @@ int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
     const std::filesystem::path root = argv[1];
-    for (const char* stage : {"B1", "B2", "B3", "B4"}) std::filesystem::create_directories(root / stage);
+    for (const char* stage : {"B1", "B2", "B3", "B4", "B5"}) std::filesystem::create_directories(root / stage);
     renderB1(root / "B1");
     renderB2(root / "B2");
     renderB3(root / "B3");
     renderB4(root / "B4");
+    renderB5(root / "B5");
     return 0;
 }

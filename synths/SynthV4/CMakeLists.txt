@@ -15,14 +15,17 @@ add_custom_command(
 add_library(SynthV4Engine STATIC
         ${SSV4_GENERATED}/Params.gen.h
         Engine/Decimator.cpp
+        Engine/Delay.cpp
         Engine/Envelope.cpp
         Engine/Fft.cpp
         Engine/Filter.cpp
         Engine/Lfo.cpp
+        Engine/Limiter.cpp
         Engine/Noise.cpp
         Engine/Oscillator.cpp
         Engine/ParamCodec.cpp
         Engine/PatchState.cpp
+        Engine/Reverb.cpp
         Engine/SourceMixer.cpp
         Engine/SynthEngine.cpp
         Engine/Voice.cpp
@@ -59,7 +62,7 @@ target_link_libraries(SynthV4Plugin
         PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # ─── Testler ────────────────────────────────────────────────────────────────
-add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp)
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
 
@@ -80,7 +83,7 @@ target_compile_definitions(SynthV4HostTests PRIVATE
         SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
 add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 
-foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi)
+foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
 add_test(NAME Plugin COMMAND SynthV4PluginTests)

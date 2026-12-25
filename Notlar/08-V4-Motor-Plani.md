@@ -167,7 +167,7 @@ Motor bitince ayrı bir promptla başlar.
 - [x] B2. Noise, mikser, filtre
 - [x] B3. Zarflar, LFO, modülasyon
 - [x] B4. Sesler ve MIDI
-- [ ] B5. Efektler ve dayanıklılık
+- [x] B5. Efektler ve dayanıklılık
 - [ ] C. Dinleme ve dondurma
 - [ ] D. Arayüz
 - [ ] E. Model

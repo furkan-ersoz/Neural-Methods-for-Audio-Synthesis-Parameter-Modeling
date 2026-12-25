@@ -64,6 +64,8 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     for (const auto& p : kParams)
         engine_.setParam(p.param, values_[(size_t) p.param]->load(std::memory_order_relaxed));
 
+    tail_.store(engine_.tailSeconds(), std::memory_order_relaxed);
+
     auto* left = audio.getWritePointer(0);
     auto* right = audio.getWritePointer(1);
     const int total = audio.getNumSamples();

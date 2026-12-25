@@ -50,3 +50,15 @@
 | Sanal MIDI portları (IAC, DAW çıkışları) kendiliğinden açılmaz | Aynı nota iki kez gelmesin |
 
 Standalone'un sessiz olmasının nedeni: denediğin sürümde motor henüz boştu. Q49 ayarlarda zaten açıktı.
+
+## B5. Efektler, limiter, ekran verisi
+| Karar | Neden |
+|---|---|
+| Mix %50'ye kadar kuru sesi azaltmaz, %50'den sonra azaltır | Efekt açınca nota geri çekilmesin; %100 tamamen ıslak |
+| Delay süresi değişince eski ve yeni yankı 30 ms'de geçişir | Perde kayması ve tık yok |
+| Her yankı tekrarı biraz yumuşar (9 kHz üstü, 40 Hz altı) | Birikme ve çamur olmasın |
+| Reverb 8 hatlı geri besleme ağı, kaybı hattın boyundan hesaplanıyor | Knob'daki saniye gerçek RT60 olsun (0,2–10 s arasında ölçüldü) |
+| Decay uzadıkça reverb seviyesi biraz telafi ediliyor | Knob uzunluğu değiştirsin, gürlüğü az |
+| Limiter 1 ms ileri bakar, tavan −0,3 dBFS, altında ses bit bit aynı | Hiçbir patch kırpılmaz, normal seviyede renk katmaz |
+| Master volume limiter'dan önce | Tavan her zaman geçerli |
+| Ekran verisi kilitsiz üçlü tampondan, saniyede 60 kez | Arayüz sesi hiç bekletmez; ekran açıkken ses birebir aynı kalır |
