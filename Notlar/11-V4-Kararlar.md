@@ -24,3 +24,13 @@
 | Yüksek rezonansta geçiş bandı en çok 4,4 dB kısılıyor | Tepeye yer açılsın |
 | Drive filtreden önce, gürlüğü telafi edilmiş yumuşak doyum | Karakter eklesin, seviye sıçratmasın |
 | Filtre tipi değişimi yaklaşık 2 ms'de geçiyor | Tık olmasın |
+
+## B3. Zarflar, LFO, modülasyon
+| Karar | Neden |
+|---|---|
+| Attack 0'dan tama, decay ve release 60 dB inene kadar geçen süre | Süreler ölçülebilir ve modelin öğrenebileceği kadar net |
+| Zarf köşeleri 0,2 ms yuvarlanıyor, release −110 dB'de bitiyor | Kısa release'te bile tık yok |
+| LFO saw aşağı iniyor (1'den −1'e) | Ritmik vuruş gibi duyulur; yukarı çıkan yön ENV2 ile yapılabilir |
+| Sample & hold dizisi her notada aynı | Aynı patch hep aynı sesi verir |
+| Seviye modülasyonu yalnızca kısar | Patch seviyesi hiçbir zaman aşılmaz |
+| Knob hareketleri 8 ms'de yumuşatılıyor, zarf süreleri ve seçimler hemen değişiyor | Zipper sesi yok |

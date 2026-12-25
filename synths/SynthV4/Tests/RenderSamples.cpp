@@ -3,6 +3,7 @@
 #include "Filter.h"
 #include "OscRig.h"
 #include "SourceMixer.h"
+#include "VoiceRig.h"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -161,6 +162,32 @@ void renderB2(const std::filesystem::path& folder) {
     }
 }
 
+using Patch = std::initializer_list<std::pair<ParamId, float>>;
+
+void renderB3(const std::filesystem::path& folder) {
+    const auto phrase = [&](const char* name, const Patch& patch, std::initializer_list<int> notes, double hold, double total, double spacing) {
+        Take t;
+        double at = 0;
+        for (int note : notes) {
+            VoiceRig rig;
+            for (const auto& [id, value] : patch) rig.set(id, value);
+            const auto x = rig.play(note, hold, total);
+            t.add({x.left, x.right}, at, spacing > 0.0 ? 0.6f : 0.3f, 0.0, 0.01);
+            at += spacing;
+        }
+        t.write(folder / name);
+    };
+    using P = ParamId;
+    phrase("B3_1_pluck_env2_cutoff.wav", {{P::filter_cutoff, 180}, {P::filter_resonance, 45}, {P::env2_decay, 350}, {P::env2_amount, 75}, {P::env1_decay, 900}, {P::env1_sustain, 0}, {P::osc_a_unison, 8}},
+           {45, 57, 60, 64, 69, 64, 60, 57}, 0.3, 1.0, 0.25);
+    phrase("B3_2_pad_lfo_position.wav", {{P::osc_a_table, (float) Table::vocal}, {P::osc_a_position, 40}, {P::osc_a_unison, 18}, {P::env1_attack, 700}, {P::env1_sustain, 90}, {P::env1_release, 1800},
+           {P::lfo1_target, (float) ModTarget::oscAPosition}, {P::lfo1_rate, 0.35f}, {P::lfo1_amount, 35}, {P::filter_cutoff, 5000}}, {45, 52, 57, 60}, 5.0, 8.0, 0.0);
+    phrase("B3_3_tremolo_ve_vibrato.wav", {{P::osc_a_table, (float) Table::organ}, {P::osc_a_position, 45}, {P::env1_sustain, 100}, {P::lfo1_rate, 5.5f}, {P::lfo1_amount, 1.2f},
+           {P::lfo2_target, (float) ModTarget::level}, {P::lfo2_rate, 6}, {P::lfo2_amount, 45}}, {57, 60, 64}, 3.0, 3.5, 0.0);
+    phrase("B3_4_sample_hold_cutoff.wav", {{P::osc_a_position, 100}, {P::osc_a_level, -6}, {P::filter_cutoff, 700}, {P::filter_resonance, 65}, {P::lfo1_target, (float) ModTarget::cutoff},
+           {P::lfo1_shape, (float) LfoShape::sampleHold}, {P::lfo1_rate, 8}, {P::lfo1_amount, 40}, {P::env1_sustain, 100}}, {33}, 5.0, 5.5, 1.0);
+}
+
 void bench() {
     const auto& bank = WavetableBank::shared();
     struct Voice { Oscillator a, b; };
@@ -207,8 +234,9 @@ int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
     const std::filesystem::path root = argv[1];
-    for (const char* stage : {"B1", "B2"}) std::filesystem::create_directories(root / stage);
+    for (const char* stage : {"B1", "B2", "B3"}) std::filesystem::create_directories(root / stage);
     renderB1(root / "B1");
     renderB2(root / "B2");
+    renderB3(root / "B3");
     return 0;
 }

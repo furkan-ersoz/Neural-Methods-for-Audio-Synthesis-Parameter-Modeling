@@ -165,7 +165,7 @@ Motor bitince ayrı bir promptla başlar.
 - [x] A. Zemin (Cubase'de açılış henüz denenmedi)
 - [x] B1. Osilatör ve wavetable
 - [x] B2. Noise, mikser, filtre
-- [ ] B3. Zarflar, LFO, modülasyon
+- [x] B3. Zarflar, LFO, modülasyon
 - [ ] B4. Sesler ve MIDI
 - [ ] B5. Efektler ve dayanıklılık
 - [ ] C. Dinleme ve dondurma
