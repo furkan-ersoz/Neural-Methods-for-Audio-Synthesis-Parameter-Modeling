@@ -1,0 +1,12 @@
+150 hedef ses, ortalama log-mel farkı (dB, düşük = iyi)
+aynı patch (ölçüm tabanı)     0.81
+plugin'in bugünkü hali       11.39
+mel hatası düzeltilmiş        9.86
+rastgele patch               14.11
+sabit ortalama patch         13.92
+
+16 hedef ses, motorla arama (4 çekirdek)
+100 deneme, modelden başlayarak    9.64 -> 4.89   (13 s / 16 ses)
+400 deneme, modelden başlayarak    9.72 -> 3.54   (51 s / 16 ses)
+100 deneme, rastgele başlayarak   13.62 -> 7.40   (12 s / 16 ses)
+400 deneme, rastgele başlayarak   13.66 -> 5.08   (49 s / 16 ses)

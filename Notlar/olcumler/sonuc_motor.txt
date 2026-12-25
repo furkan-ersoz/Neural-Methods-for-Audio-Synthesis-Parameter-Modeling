@@ -1,0 +1,65 @@
+--1 varsayilan patch: filtre acik, env_amt varsayilan(0.0) vs 0.5(notr)
+ env_amt=0.0 sustain RMS=-27.3 dB centroid=269 Hz
+ env_amt=0.5 sustain RMS=-12.6 dB centroid=482 Hz
+--2 fold warp, miktar=0
+ waveform=0.0  sync -10.0 | mirror -10.0 | fold -11.1 dB RMS
+ waveform=0.5  sync -11.7 | mirror -11.7 | fold -10.0 dB RMS
+ waveform=1.0  sync -7.0 | mirror -7.0 | fold -148.2 dB RMS
+--3 sync warp: en dusuk guclu bilesen (temel frekans)
+ amt=0.00 temel=261.1 Hz (beklenen 261.6) = -0.0 yarim ton
+ amt=0.25 temel=393.0 Hz (beklenen 261.6) = +7.0 yarim ton
+ amt=0.50 temel=523.5 Hz (beklenen 261.6) = +12.0 yarim ton
+ amt=1.00 temel=44098.7 Hz (beklenen 261.6) = +88.8 yarim ton
+--4 OSC seviyeleri karisiyor mu: A=C4 sin, B=+12 sin
+ A_level=1.0 B_level=0.0 -> A(261Hz)=75.0 dB  B(523Hz)=75.0 dB
+ A_level=0.0 B_level=1.0 -> A(261Hz)=75.0 dB  B(523Hz)=75.0 dB
+ A_level=0.9 B_level=0.3 -> A(261Hz)=76.6 dB  B(523Hz)=76.6 dB
+ A_level=0.3 B_level=0.9 -> A(261Hz)=76.6 dB  B(523Hz)=76.6 dB
+ (.9,.3) ile (.3,.9) ses farki max=0
+--5 noise_stereo zarf disinda
+ ilk 20ms: mid -42.8, side -13.5 dB | note-off+0.5s: mid -240.0, side -13.3 dB
+--6 release sonu kesigi
+ release=0.3 (tau=34 ms) zarf 0.050 (-26.1 dB) seviyesinden 0'a atliyor, note-off+102 ms
+ release=0.6 (tau=232 ms) zarf 0.050 (-26.1 dB) seviyesinden 0'a atliyor, note-off+697 ms
+ release=0.8 (tau=835 ms) zarf 0.050 (-26.1 dB) seviyesinden 0'a atliyor, note-off+2506 ms
+--7 uzun delay: yanki gelmeden voice bosta mi?
+ delay=0.54 s -> voice 3.13 s'de kapaniyor 
+ delay=0.96 s -> voice 2.80 s'de kapaniyor 
+ delay=1.51 s -> voice 1.05 s'de kapaniyor (YANKI KAYIP)
+--8 aliasing: saw, harmonik olmayan enerji / harmonik enerji
+ nota 60 mirror(amt0): -21.4 dB
+ nota 60 sync  (amt0): -21.4 dB
+ nota 84 mirror(amt0): -15.4 dB
+ nota 84 sync  (amt0): -15.4 dB
+ nota 96 mirror(amt0): -12.1 dB
+ nota 96 sync  (amt0): -12.2 dB
+ nota 108 mirror(amt0): -9.1 dB
+ nota 108 sync  (amt0): -8.9 dB
+--9 BP rezonans: tepe kazanci ve -3dB genislik (gurultu yerine sinus taramasi)
+ resonance=0.0: genislik 1.30 oktav, tepe -23.6 dB
+ resonance=0.3: genislik 1.40 oktav, tepe -24.9 dB
+ resonance=0.6: genislik 1.80 oktav, tepe -28.1 dB
+ resonance=1.0: genislik 2.95 oktav, tepe -32.4 dB
+--10 keytrack, nota 60'ta (veri seti notasi) ve 48'de
+ nota 60: keytrack 0 vs 1 max fark 1.1e-05
+ nota 48: keytrack 0 vs 1 max fark 0.24
+--11 reverb_decay kuyruk uzunlugu
+ decay=0.0 size=0.0: RT60=0.56 s
+ decay=0.0 size=1.0: RT60=1.25 s
+ decay=0.5 size=0.0: RT60=0.56 s
+ decay=0.5 size=1.0: RT60=1.25 s
+ decay=1.0 size=0.0: RT60=0.56 s
+ decay=1.0 size=1.0: RT60=1.25 s
+--12 CPU: 1 voice icin gercek zaman yuzdesi
+ sadece OSC A                 0.4%  -> 8 voice 3%
+ varsayilan plugin            1.0%  -> 8 voice 8%
+ hepsi acik 44.1k             2.5%  -> 8 voice 20%
+ hepsi acik 96k               5.4%  -> 8 voice 43%
+ reset() = 6 us/nota, engine boyutu 776 KB
+--13 rastgele patch taramasi (NaN / patlama)
+ 250 patch: NaN/inf ornek=0, max tepe=3.14, tek voice tepe>1.0: 93
+amt 0.00 temel 261.1 Hz -0.0 yt
+amt 0.25 temel 393.0 Hz +7.0 yt
+amt 0.50 temel 523.5 Hz +12.0 yt
+amt 0.75 temel 654.1 Hz +15.9 yt
+amt 1.00 temel 784.6 Hz +19.0 yt

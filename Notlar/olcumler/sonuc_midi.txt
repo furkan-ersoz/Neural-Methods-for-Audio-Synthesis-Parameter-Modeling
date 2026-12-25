@@ -1,0 +1,13 @@
+== blok 128
+A) 3 akor x4 nota, release tau=0.8s. 3. akor beklenen {53 57 60 65}: t=0.30s tutulan={60 64 67 71 } t=0.80s tutulan={57 60 64 69 } t=1.30s tutulan={53 }
+B) 10 nota basili tutuluyor: t=0.40s tutulan={48 49 50 51 52 53 54 56 }
+C) 8 nota tutulurken 4 ms'lik staccato 72; hepsi birakildiktan sonra beklenen {}: t=1.50s tutulan={49 50 51 52 53 54 55 72 } t=7.90s tutulan={72 }  son 1 sn RMS=-28.9 dB
+== blok 512
+A) 3 akor x4 nota, release tau=0.8s. 3. akor beklenen {53 57 60 65}: t=0.30s tutulan={60 64 67 71 } t=0.80s tutulan={57 60 64 69 } t=1.30s tutulan={53 }
+B) 10 nota basili tutuluyor: t=0.40s tutulan={48 49 50 51 52 53 54 56 }
+C) 8 nota tutulurken 4 ms'lik staccato 72; hepsi birakildiktan sonra beklenen {}: t=1.50s tutulan={49 50 51 52 53 54 55 72 } t=7.90s tutulan={72 }  son 1 sn RMS=-28.9 dB
+D) velocity 0.1 vs 1.0 RMS: -28.82 / -28.82 dB
+E) sustain pedali basili, nota birakildi: t=0.50s tutulan={}  0.6-1.0s RMS=-180.0 dB (pedal calissaydi ses surerdi)
+F) CC123 All Notes Off sonrasi: t=0.90s tutulan={60 }
+G) reverb'lu 16 staccato nota: 2.2 s sonunda hala dolu voice=6/8
+H) tek nota tepe seviyesi -20.9 dBFS
