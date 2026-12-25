@@ -2,7 +2,7 @@
 
 Son güncelleme: 25 Aralık 2026. Projenin güncel notları artık bu klasörde. Vault'taki notlar arşivdir.
 
-> **SynthV4 (25 Aralık 2026):** Yeni motor ve arayüz `v4-engine` dalında bitti. Sırada dinleyip onaylamak ve model var. Bu sayfanın kalanı V3 hattını anlatır. Ayrıntı: [08](08-V4-Motor-Plani.md), [11](11-V4-Kararlar.md).
+> **SynthV4 (26 Aralık 2026):** Yeni motor ve arayüz `v4-engine` dalında bitti, motor `v4-engine-1.0` olarak donduruldu. Sırada Cubase denemesi ve model var. Bu sayfanın kalanı V3 hattını anlatır. Ayrıntı: [08](08-V4-Motor-Plani.md), [11](11-V4-Kararlar.md).
 
 ## Tek paragrafta
 

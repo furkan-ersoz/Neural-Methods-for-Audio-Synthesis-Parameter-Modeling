@@ -174,6 +174,6 @@ Motor bitince ayrı bir promptla başlar.
 - [x] B3. Zarflar, LFO, modülasyon
 - [x] B4. Sesler ve MIDI
 - [x] B5. Efektler ve dayanıklılık
-- [ ] C. Dinleme ve dondurma: preset'ler, ölçümler ve dondurma testi hazır (`v4-engine-1.0-rc1`). Furkan'ın dinleyip onaylaması kaldı
+- [x] C. Dinleme ve dondurma: Furkan dinleyip onayladı, motor 26 Aralık 2026'da `v4-engine-1.0` olarak donduruldu
 - [x] D. Arayüz (Cubase'de deneme Furkan'da)
 - [ ] E. Model

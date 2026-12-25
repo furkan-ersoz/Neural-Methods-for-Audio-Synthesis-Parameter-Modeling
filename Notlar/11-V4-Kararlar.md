@@ -70,10 +70,11 @@ Standalone'un sessiz olmasının nedeni: denediğin sürümde motor henüz boşt
 | Preset'ler gürlükçe eşitlendi (−23,5 ile −16,5 LUFS arası), 4 sesli akorda limiter'a girmez | Preset gezerken seviye sıçramasın |
 | Hiçbir parametre çıkarılmadı | Ölçümde 47'si de duyuluyor, aynı işi yapan çift yok ([ölçüm](olcumler/sonuc_v4_duyulurluk.md)) |
 | 8 tablo aynen kaldı | Dinleyerek seçmek senin işin |
-| Motor `rc1` olarak etiketlendi, `1.0` değil | Plan "sen sesten memnunsun" şartını koyuyor |
+| Motor önce `rc1` olarak etiketlendi | Plan "sen sesten memnunsun" şartını koyuyor |
+| **Motor 26 Aralık 2026'da `v4-engine-1.0` olarak donduruldu** | Furkan dinleyip onayladı. Ses rc1 ile aynı; model bu sürümle eğitilir |
 | Preset'lerin sesi bir referans dosyasıyla sabitlendi | Arayüz işi sırasında ses değişirse test yakalar |
 
-Preset'leri ölçümle ve ses bilgisiyle ayarladım, kulakla dinleyemedim. Tını yargısı sende.
+Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip onayladı.
 
 ## D. Arayüz
 | Karar | Neden |
@@ -95,6 +96,5 @@ Preset'leri ölçümle ve ses bilgisiyle ayarladım, kulakla dinleyemedim. Tın�
 
 ## Doğrulanmayanlar
 - Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.
-- Tını, preset'ler ve seviyeler kulakla dinlenmedi.
 - Standalone penceresinin açıldığı ve boyutu görüldü, ekran kaydı izni olmadığı için fotoğrafı çekilemedi. Görünüm, aynı arayüzün program içi görüntüsünden incelendi.
 - `SMARTSYNTH_BUILD_LEGACY=ON` yalnızca yapılandırıldı, V1–V3 derlenmedi.
