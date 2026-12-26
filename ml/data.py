@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "synths" / "SynthV4" / "DataGen"))
+sys.path.append(str(Path(__file__).resolve().parent.parent / "synths" / "SynthV4" / "DataGen"))
 from reader import SCHEMA, Dataset  # noqa: E402
 
 from codec import Codec  # noqa: E402
@@ -119,4 +119,4 @@ class Loader:
                 for r in self.rows:
                     ready.append(pool.submit(self._load, r))
                     break
-                yield {k: v.to(self.device, non_blocking=True) for k, v in batch.items()}
+                yield {k: v.to(self.device, non_blocking=self.device.type == "cuda") for k, v in batch.items()}  # MPS sabitlenmemiş belleği beklemez, veri bozulur

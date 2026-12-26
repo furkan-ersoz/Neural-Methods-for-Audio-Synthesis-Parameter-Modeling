@@ -28,3 +28,27 @@ class LogMel(nn.Module):
         spectrum = torch.stft(audio.reshape(-1, samples), self.n_fft, self.hop, window=self.window, center=True, pad_mode="constant", return_complex=True)
         power = torch.view_as_real(spectrum[..., :samples // self.hop]).square().sum(-1)
         return (10 * (self.filters @ power).clamp_min(self.floor).log10()).reshape(n, channels, self.filters.shape[0], -1)
+
+
+class Ear(nn.Module):
+    """Modelin girişi: ses veya hazır mel -> eğitim setinin istatistiğiyle ölçeklenmiş mel."""
+
+    def __init__(self, settings, channels):
+        super().__init__()
+        self.mel = LogMel(**settings)
+        self.register_buffer("mean", torch.zeros(channels, settings["bands"], 1))
+        self.register_buffer("std", torch.ones(channels, settings["bands"], 1))
+
+    def forward(self, source):
+        return ((source.float() if source.ndim == 4 else self.mel(source)) - self.mean) / self.std
+
+    @torch.no_grad()
+    def fit(self, batches):
+        count, total, squares = 0, 0, 0
+        for source in batches:
+            mel = (source.float() if source.ndim == 4 else self.mel(source)).cpu().double()
+            count += mel.shape[0] * mel.shape[3]
+            total, squares = total + mel.sum((0, 3)), squares + mel.square().sum((0, 3))
+        mean = total / count
+        self.mean.copy_(mean[..., None])
+        self.std.copy_((squares / count - mean ** 2).clamp_min(1).sqrt()[..., None])  # en az 1 dB
