@@ -82,6 +82,7 @@ setup() {
 
 data() {
     local tests=1
+    export PATH=$WORK/venv/bin:$PATH # apt'nin matplotlib'i imajdaki numpy 2 ile açılmıyor
     [ -e "$WORK/tests-passed" ] && tests=0
     TESTS=$tests bash "$repo/synths/SynthV4/DataGen/runpod.sh" --out "$train_set" --clips "$CLIPS" --seed 1
     touch "$WORK/tests-passed"
