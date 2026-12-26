@@ -25,10 +25,10 @@ void SynthEngine::prepare(double sampleRate, int) {
     reset();
 }
 
-void SynthEngine::reset() noexcept {
+void SynthEngine::reset(std::uint32_t noteSeed) noexcept {
     patch_.snap();
     volumeNow_ = patch_.values()[ParamId::master_volume];
-    voices_.reset();
+    voices_.reset(noteSeed);
     decimator_.reset();
     delay_.reset();
     reverb_.reset();

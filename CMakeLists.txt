@@ -5,10 +5,13 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(SMARTSYNTH_BUILD_LEGACY "V1-V3, şablon ve DataGenerator'ı da derle" OFF)
+option(SMARTSYNTH_BUILD_PLUGIN "Plugin'i ve JUCE isteyen testleri derle" ON)
 enable_testing()
 
 # ─── JUCE ───────────────────────────────────────────────────────────────────
-add_subdirectory(libs/JUCE)
+if(SMARTSYNTH_BUILD_PLUGIN OR SMARTSYNTH_BUILD_LEGACY)
+    add_subdirectory(libs/JUCE)
+endif()
 
 # ─── SynthV4 ────────────────────────────────────────────────────────────────
 add_subdirectory(synths/SynthV4)

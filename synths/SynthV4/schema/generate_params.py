@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """synth_v4.json -> Params.gen.h"""
+import hashlib
 import json
 import re
 import sys
@@ -42,8 +43,10 @@ def main(source, target):
         rows.append(f'    {{ParamId::{pid}, "{pid}", "{p["name"]}", "{module["id"]}", "{module["name"]}", '
                     f"Unit::{unit}, Curve::{curve}, {number(lo)}, {number(hi)}, {number(default)}, {off}, {choices}, {n}}},")
 
+    digest = hashlib.sha256(json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     out = ["// synth_v4.json dosyasindan uretildi, elle degistirme.", "#pragma once", "", "namespace ssv4 {", "",
            f"inline constexpr int kSchemaVersion = {schema['schema_version']};",
+           f'inline constexpr const char* kSchemaDigest = "{digest}"; // SHA-256 of the schema as compact, key-sorted JSON',
            f"inline constexpr int kNumPatchParams = {len(patch)};",
            f"inline constexpr int kNumParams = {len(patch) + len(play)};", "",
            "enum class Unit { none, percent, hertz, milliseconds, seconds, decibels, semitones, cents };",

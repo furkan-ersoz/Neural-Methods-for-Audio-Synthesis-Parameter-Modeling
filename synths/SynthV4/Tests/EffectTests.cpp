@@ -100,7 +100,7 @@ TEST(Delay, movingTheTimeDoesNotClick) {
     fx.prepare(44100);
     Signal l(44100 * 2), r(l.size());
     for (size_t i = 0; i < l.size(); ++i) l[i] = r[i] = 0.5f * (float) std::sin(2 * kPi * 110 * (double) i / 44100);
-    for (size_t i = 0; i < l.size(); i += 16) fx.process(&l[i], &r[i], 16, 200.0f + (float) ((i / 4000) % 7) * 91.0f, 0.4f, 0.5f);
+    for (size_t i = 0; i < l.size(); i += 16) fx.process(&l[i], &r[i], (int) std::min<size_t>(16, l.size() - i), 200.0f + (float) ((i / 4000) % 7) * 91.0f, 0.4f, 0.5f);
     float jump = 0;
     for (size_t i = 1; i < l.size(); ++i) jump = std::max(jump, std::abs(l[i] - l[i - 1]));
     CHECK_MSG(jump < 0.04f, std::to_string(jump)); // the sine itself moves 0.008 per sample, times echoes

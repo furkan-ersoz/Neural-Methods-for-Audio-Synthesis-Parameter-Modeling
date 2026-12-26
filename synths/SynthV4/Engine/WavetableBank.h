@@ -2,6 +2,8 @@
 #include "Fft.h"
 #include "Params.gen.h"
 #include <array>
+#include <cstddef>
+#include <vector>
 
 namespace ssv4 {
 

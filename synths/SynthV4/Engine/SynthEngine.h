@@ -19,7 +19,7 @@ public:
     SynthEngine() = default;
 
     void prepare(double sampleRate, int maxBlockSize);
-    void reset() noexcept;
+    void reset(std::uint32_t noteSeed = 0) noexcept; // the seed chooses the noise of the notes that follow
     void setParam(ParamId id, float value) noexcept { patch_.set(id, value); }
     float param(ParamId id) const noexcept { return patch_.raw(id); }
     void midi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2) noexcept;

@@ -10,7 +10,7 @@ public:
     static constexpr int kMaxNotes = 16, kSlots = 32;
 
     void prepare(double sampleRate);
-    void reset() noexcept;
+    void reset(std::uint32_t noteSeed = 0) noexcept;
 
     void noteOn(int note, float velocity, int offset) noexcept; // offset: oversampled samples into the coming tick
     void noteOff(int note) noexcept;

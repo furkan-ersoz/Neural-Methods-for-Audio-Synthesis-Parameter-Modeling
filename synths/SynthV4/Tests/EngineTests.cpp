@@ -94,3 +94,20 @@ TEST(Engine, audioThreadDoesNotAllocate) {
     }
     CHECK_EQ(seen, 0);
 }
+
+TEST(Engine, noteSeedChangesOnlyTheNoise) {
+    const auto play = [](float noise, std::uint32_t seed) {
+        EngineRig rig;
+        rig.set(ParamId::osc_a_level, noise > -60 ? -60.0f : -6.0f);
+        rig.set(ParamId::noise_level, noise);
+        rig.engine->reset(seed);
+        return rig.play({{0, 0x90, 60, 100}}, 0.5).left;
+    };
+    CHECK(play(-60, 0) == play(-60, 12345));
+    CHECK(play(-6, 7) == play(-6, 7));
+    const auto a = play(-6, 7), b = play(-6, 8);
+    double ab = 0, aa = 0, bb = 0;
+    for (size_t i = 0; i < a.size(); ++i) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; }
+    CHECK_MSG(std::abs(ab / std::sqrt(aa * bb)) < 0.05, std::to_string(ab / std::sqrt(aa * bb)));
+    CHECK_NEAR(analysis::db(std::sqrt(aa / bb)), 0, 0.5);
+}

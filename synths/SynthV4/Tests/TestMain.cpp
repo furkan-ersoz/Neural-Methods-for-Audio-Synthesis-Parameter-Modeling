@@ -1,10 +1,20 @@
 #include "TestFramework.h"
+#include <cstdlib>
 #include <cstring>
 
 #if defined(__APPLE__)
 extern "C" {
 typedef void(malloc_logger_t)(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
 extern malloc_logger_t* malloc_logger;
+}
+#elif defined(__GLIBC__)
+#include <cerrno>
+extern "C" {
+void* __libc_malloc(std::size_t);
+void* __libc_calloc(std::size_t, std::size_t);
+void* __libc_realloc(void*, std::size_t);
+void* __libc_memalign(std::size_t, std::size_t);
+void __libc_free(void*);
 }
 #endif
 
@@ -28,12 +38,34 @@ static void onMalloc(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint3
 }
 AllocationCounter::AllocationCounter() { allocations = 0; malloc_logger = onMalloc; counting = true; }
 AllocationCounter::~AllocationCounter() { counting = false; malloc_logger = nullptr; }
+#elif defined(__GLIBC__)
+static void* seen(void* p) {
+    if (counting) ++allocations;
+    return p;
+}
+AllocationCounter::AllocationCounter() { allocations = 0; counting = true; }
+AllocationCounter::~AllocationCounter() { counting = false; }
 #else
-#error "AllocationCounter is implemented for macOS only"
+#error "AllocationCounter needs macOS or glibc"
 #endif
 int AllocationCounter::count() const { return allocations; }
 
 } // namespace test
+
+#if defined(__GLIBC__)
+extern "C" {
+void* malloc(std::size_t n) noexcept { return test::seen(__libc_malloc(n)); }
+void* calloc(std::size_t n, std::size_t size) noexcept { return test::seen(__libc_calloc(n, size)); }
+void* realloc(void* p, std::size_t n) noexcept { return test::seen(__libc_realloc(p, n)); }
+void* memalign(std::size_t align, std::size_t n) noexcept { return test::seen(__libc_memalign(align, n)); }
+void* aligned_alloc(std::size_t align, std::size_t n) noexcept { return test::seen(__libc_memalign(align, n)); }
+int posix_memalign(void** out, std::size_t align, std::size_t n) noexcept {
+    *out = test::seen(__libc_memalign(align, n));
+    return *out != nullptr ? 0 : ENOMEM;
+}
+void free(void* p) noexcept { __libc_free(test::seen(p)); }
+}
+#endif
 
 int main(int argc, char** argv) {
     const std::string filter = argc > 1 ? argv[1] : "";
