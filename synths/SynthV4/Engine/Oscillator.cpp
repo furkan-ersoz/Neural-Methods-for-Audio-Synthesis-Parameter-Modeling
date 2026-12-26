@@ -76,6 +76,7 @@ void Oscillator::start(int staggerTicks) noexcept {
     ticksToRebuild_ = staggerTicks;
     started_ = false;
     modulatorValid_ = false;
+    player_.fade = modulator_.fade = 1.0f; // the last note may have ended in the middle of a cross-fade
     cents_ = -1.0f;
     fmDepth_ = fmDepthTarget_ = 0.0f;
     offsetLeft_ = offsetRight_ = 0.0f;

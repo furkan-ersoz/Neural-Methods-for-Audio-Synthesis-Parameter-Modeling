@@ -14,7 +14,6 @@ struct SourceSettings {
 class SourceMixer {
 public:
     void prepare(double sampleRate, const WavetableBank&);
-    void reset() noexcept { a_.reset(); b_.reset(); }
     void start(std::uint32_t seed, int staggerTicks) noexcept;
     void control(const SourceSettings&, CycleWorkspace&) noexcept; // before every kControlTick samples
     void render(float* left, float* right, int n) noexcept;        // overwrites, n <= kControlTick

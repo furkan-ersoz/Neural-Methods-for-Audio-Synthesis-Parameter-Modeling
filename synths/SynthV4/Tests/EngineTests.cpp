@@ -112,25 +112,49 @@ TEST(Engine, noteSeedChangesOnlyTheNoise) {
     CHECK_NEAR(analysis::db(std::sqrt(aa / bb)), 0, 0.5);
 }
 
-// An FM note can stop while oscillator B is between two periods; B must not stay there in the next one.
+// An FM note can end while oscillator B is between two periods; B must not stay there in the next note.
+static void setMovingB(EngineRig& rig, WarpA warp) {
+    rig.set(ParamId::osc_a_warp_type, (float) (int) warp);
+    rig.set(ParamId::osc_a_warp_amt, 80);
+    rig.set(ParamId::osc_b_level, -6);
+    rig.set(ParamId::lfo1_target, (float) (int) ModTarget::oscBPosition);
+    rig.set(ParamId::lfo1_amount, 40); // more would hold the position at its limit for a while, where B rests
+    rig.set(ParamId::lfo1_rate, 20);
+    rig.set(ParamId::env1_release, 5);
+}
+
 TEST(Engine, resetLeavesNoTrace) {
-    const auto movingB = [](EngineRig& rig, WarpA warp) {
-        rig.set(ParamId::osc_a_warp_type, (float) (int) warp);
-        rig.set(ParamId::osc_a_warp_amt, 80);
-        rig.set(ParamId::osc_b_level, -6);
-        rig.set(ParamId::lfo1_target, (float) (int) ModTarget::oscBPosition);
-        rig.set(ParamId::lfo1_amount, 100);
-        rig.set(ParamId::lfo1_rate, 20);
-        rig.engine->reset();
-    };
     EngineRig fresh;
-    movingB(fresh, WarpA::off);
+    setMovingB(fresh, WarpA::off);
+    fresh.engine->reset();
     const auto wanted = fresh.play({{0, 0x90, 60, 100}}, 0.5);
     for (double stop = 0.1; stop < 0.106; stop += 0.0005) {
         EngineRig used;
-        movingB(used, WarpA::fm);
+        setMovingB(used, WarpA::fm);
+        used.engine->reset();
         used.play({{0, 0x90, 48, 100}}, stop);
-        movingB(used, WarpA::off);
+        setMovingB(used, WarpA::off);
+        used.engine->reset();
+        const auto got = used.play({{0, 0x90, 60, 100}}, 0.5);
+        CHECK_MSG(got.left == wanted.left && got.right == wanted.right, std::to_string(stop));
+    }
+}
+
+TEST(Engine, aFinishedNoteLeavesNoTrace) {
+    EngineRig fresh;
+    setMovingB(fresh, WarpA::off);
+    fresh.engine->reset(1); // as if one note had been played before
+    const auto wanted = fresh.play({{0, 0x90, 60, 100}}, 0.5);
+    constexpr int tick = kControlTick / kOversampling;
+    for (double stop = 0.1; stop < 0.106; stop += 0.0005) {
+        EngineRig used;
+        setMovingB(used, WarpA::fm);
+        used.engine->reset();
+        used.play({{0, 0x90, 48, 100}, {stop, 0x80, 48, 0}}, 0.4);
+        CHECK_EQ(used.engine->soundingVoices(), 0);
+        float l[tick], r[tick];
+        used.engine->render(l, r, (tick - ((int) (0.4 * 44100) + used.engine->latencySamples()) % tick) % tick); // the next note starts on a tick again
+        setMovingB(used, WarpA::off);
         const auto got = used.play({{0, 0x90, 60, 100}}, 0.5);
         CHECK_MSG(got.left == wanted.left && got.right == wanted.right, std::to_string(stop));
     }

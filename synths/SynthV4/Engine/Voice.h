@@ -33,7 +33,7 @@ public:
     void start(int note, float velocity, std::uint32_t seed, int staggerTicks) noexcept;
     void release() noexcept;
     void steal() noexcept; // fades out within 4 ms, whatever the envelope is doing
-    void reset() noexcept { active_ = false; sources_.reset(); }
+    void kill() noexcept { active_ = false; }
 
     // Adds n <= kControlTick oversampled samples.
     void render(float* left, float* right, int n, const PatchValues&, VoiceContext&) noexcept;

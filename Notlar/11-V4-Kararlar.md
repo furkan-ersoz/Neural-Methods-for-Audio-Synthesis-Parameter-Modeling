@@ -128,8 +128,8 @@ Kod `synths/SynthV4/DataGen/` altında. Klibin tarifi [12](12-V4-DataGen-Promptu
 | Karar | Neden |
 |---|---|
 | `SynthEngine::reset()` isteğe bağlı bir nota seed'i alıyor, üretici bunu klibin seed'inden türetip etikete yazıyor | Yoksa her klipte birebir aynı noise dizisi çalardı ve ham dalgayla eğitilen model onu ezberleyebilirdi. Furkan onayladı |
-| **Motor hatası düzeltildi, yalnızca `reset()` içinde:** FM'li nota, OSC B iki periyot arasında geçerken biterse sonraki FM'siz notada B position modülasyonunu izlemiyordu | Önceki klibin izi sonrakine geçiyordu, sıra testi yakaladı. Reset sonrası ses taze kurulmuş `v4-engine-1.0` ile bit bit aynı (690 render) |
-| Aynı hata notadan notaya çalarken duruyor | Düzeltmek donmuş motorun çalma sesini değiştirir; karar Furkan'ın. Veri setini etkilemez, her klip tek nota ve reset'le başlıyor |
+| **Motor hatası düzeltildi, nota başlangıcında:** FM'li nota, OSC B iki periyot arasında geçerken biterse sonraki FM'siz notada B position modülasyonunu izlemiyordu | Furkan'ın kararı. Hem `reset()` sonrasını hem art arda çalmayı düzeltir. Taze motorda ses `v4-engine-1.0` ile bit bit aynı (690 render), deneme seti değişmedi. Etiket yerinde duruyor, yani bu düzeltme `v4-engine-1.0` içinde yok |
+| Aynı hata nota basılıyken warp FM'den çıkarılınca hâlâ var: B o nota bitene kadar donuyor (25 denemenin 22'si) | Ayrı bir değişiklik, karar Furkan'ın. Veri setini etkilemez, klip içinde warp tipi değişmiyor |
 | Eleme nedeni ölçülüyor: aday sırayla hızlı attack, filtre kapalı, seviye modülasyonu kapalı halde yeniden çalınır; sesi duyuran ilk değişiklik nedendir | Tahmin yerine deney. Elenen aday başına en çok 3 ek render |
 | Elenen adaylar da `rejects-*.bin` içinde | Elemenin dağılımı nasıl kaydırdığı sonradan incelenebilsin |
 | 16 bite çevirirken dither yok | Sonuç tekrarlanabilir kalsın; sinyal zaten -1 dBFS'e yükseltiliyor |
