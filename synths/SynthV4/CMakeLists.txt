@@ -45,6 +45,12 @@ target_include_directories(SynthV4Engine PUBLIC Engine ${SSV4_GENERATED})
 target_compile_features(SynthV4Engine PUBLIC cxx_std_17)
 target_compile_options(SynthV4Engine PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
 
+# ─── Rastgele patch (JUCE'siz; veri üretici de bunu kullanacak) ──────────────
+add_library(SynthV4Random STATIC Random/Characters.cpp)
+target_include_directories(SynthV4Random PUBLIC Random)
+target_link_libraries(SynthV4Random PUBLIC SynthV4Engine)
+target_compile_options(SynthV4Random PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
+
 # ─── Plugin ─────────────────────────────────────────────────────────────────
 juce_add_plugin(SynthV4Plugin
         PRODUCT_NAME "SynthV4"
@@ -69,6 +75,7 @@ target_sources(SynthV4Plugin PRIVATE
         Plugin/Gui/Keyboard.cpp
         Plugin/Gui/Knob.cpp
         Plugin/Gui/Panel.cpp
+        Plugin/Gui/RandomPanel.cpp
         Plugin/Gui/TargetPanel.cpp
         Plugin/Gui/Theme.cpp)
 target_include_directories(SynthV4Plugin PUBLIC Plugin)
@@ -80,20 +87,20 @@ target_compile_definitions(SynthV4Plugin PRIVATE JUCE_USE_CUSTOM_PLUGIN_STANDALO
 target_sources(SynthV4Plugin_Standalone PRIVATE Plugin/StandaloneApp.cpp)
 target_link_libraries(SynthV4Plugin
         PRIVATE juce::juce_audio_utils
-        PUBLIC SynthV4Engine juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+        PUBLIC SynthV4Random juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 # ─── Testler ────────────────────────────────────────────────────────────────
-add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp Tests/PresetTests.cpp)
+add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp Tests/PresetTests.cpp Tests/RandomTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
-target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Engine)
+target_link_libraries(SynthV4EngineTests PRIVATE SynthV4Random)
 target_compile_definitions(SynthV4EngineTests PRIVATE SSV4_REFERENCE="${CMAKE_CURRENT_SOURCE_DIR}/Tests/reference/presets.txt")
 
 add_executable(SynthV4RenderSamples Tests/RenderSamples.cpp)
-target_link_libraries(SynthV4RenderSamples PRIVATE SynthV4Engine)
+target_link_libraries(SynthV4RenderSamples PRIVATE SynthV4Random)
 
 add_executable(SynthV4Audibility Tests/Audibility.cpp)
 target_compile_options(SynthV4Audibility PRIVATE $<$<CONFIG:Release>:-O3>)
-target_link_libraries(SynthV4Audibility PRIVATE SynthV4Engine)
+target_link_libraries(SynthV4Audibility PRIVATE SynthV4Random)
 
 add_executable(SynthV4PluginTests Tests/TestMain.cpp Tests/PluginTests.cpp Tests/GuiTests.cpp Tests/DeviceTests.cpp)
 target_link_libraries(SynthV4PluginTests PRIVATE SynthV4Plugin)
@@ -109,7 +116,7 @@ target_compile_definitions(SynthV4HostTests PRIVATE
         SSV4_VST3_PATH="${SSV4_VST3_BUNDLE}")
 add_dependencies(SynthV4HostTests SynthV4Plugin_VST3)
 
-foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui Presets)
+foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui Presets Random)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
 add_test(NAME Plugin COMMAND SynthV4PluginTests Plugin.)

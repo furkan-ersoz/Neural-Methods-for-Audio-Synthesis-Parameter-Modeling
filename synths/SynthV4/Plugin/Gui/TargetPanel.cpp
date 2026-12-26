@@ -60,7 +60,7 @@ void TargetPanel::paint(juce::Graphics& g) {
     };
     if (target_.loading()) middle("Reading the file", {});
     else if (target_.error().isNotEmpty()) middle(target_.error(), "Try a WAV, AIFF, FLAC or MP3 file");
-    else if (data == nullptr) middle("Drop a sound here", "or click to choose a file. One single note works best.");
+    else if (data == nullptr) middle("Drop a sound here", "or click to choose. Single notes work best.");
     else {
         auto r = screen_.reduced(4);
         auto wave = r.removeFromTop(r.getHeight() * 2 / 5).toFloat();
@@ -88,7 +88,7 @@ void TargetPanel::paint(juce::Graphics& g) {
     }
     g.setColour(status_ == NeuralFlow::Status::noModel ? colour::dim : colour::neural);
     const bool alone = data == nullptr;
-    g.drawText(statusText(status_), alone ? 10 : 140, getHeight() - 24, getWidth() - (alone ? 20 : 150), 20, alone ? juce::Justification::centred : juce::Justification::centredRight, true);
+    g.drawText(alone || status_ != NeuralFlow::Status::noModel ? statusText(status_) : "Model not trained", alone ? 10 : 140, getHeight() - 24, getWidth() - (alone ? 20 : 150), 20, alone ? juce::Justification::centred : juce::Justification::centredRight, true);
 }
 
 void TargetPanel::mouseUp(const juce::MouseEvent& e) {

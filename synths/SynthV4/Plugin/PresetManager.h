@@ -8,6 +8,7 @@ namespace ssv4 {
 // touches the play controls (volume, tune, bend range, velocity). Message thread only.
 class PresetManager {
 public:
+    using Values = std::array<float, kNumPatchParams>; // real units
     struct Entry { juce::String name, category; int factory = -1; juce::File file; };
 
     PresetManager(juce::AudioProcessorValueTreeState&, juce::File userFolder);
@@ -22,13 +23,13 @@ public:
     bool load(int index);
     void loadInit();
     void step(int direction);
+    void show(const juce::String& name, const Values&); // a patch that is not in the list
     juce::Result save(const juce::String& name); // refuses to overwrite a factory name; overwrites a user preset
 
     void writeTo(juce::ValueTree&) const;
     void readFrom(const juce::ValueTree&);
 
 private:
-    using Values = std::array<float, kNumPatchParams>;
     static Values defaults();
     Values read() const;
     void apply(const Values&);

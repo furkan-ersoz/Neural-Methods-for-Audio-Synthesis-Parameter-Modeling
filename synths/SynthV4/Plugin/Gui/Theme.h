@@ -6,7 +6,7 @@ namespace ssv4::gui {
 namespace colour {
 inline const juce::Colour background{0xff0d0f12}, panel{0xff15181d}, screen{0xff0f1115}, edge{0xff242a32}, track{0xff2b323b};
 inline const juce::Colour text{0xffdde1e7}, dim{0xff8b95a3}, faint{0xff57606c};
-inline const juce::Colour signal{0xfff2a93b}, neural{0xff4da3ff}; // the two flows; nothing else uses these colours
+inline const juce::Colour signal{0xfff2a93b}, neural{0xff4da3ff}; // audio, and values on their way to the knobs; nothing else uses these colours
 inline const juce::Colour oscA{0xff5ec8b0}, oscB{0xff93cf6b}, noise{0xffb3bac6}, filter{0xffe57f8f};
 inline const juce::Colour env1{0xffc99bf2}, env2{0xffa593f7}, lfo1{0xffee8fc6}, lfo2{0xffd07fc0}, effect{0xffbfca72};
 }

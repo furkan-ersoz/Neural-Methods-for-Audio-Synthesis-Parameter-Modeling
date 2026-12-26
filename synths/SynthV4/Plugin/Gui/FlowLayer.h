@@ -4,18 +4,19 @@
 namespace ssv4::gui {
 
 // The two flows, drawn in the gaps between the modules. Amber is audio, with the brightness of the real level at that
-// point; blue is the model's work and stays dark while there is none.
+// point; blue carries new knob values, from the model or from the Random module, and stays dark while none are on their way.
 class FlowLayer final : public juce::Component {
 public:
     enum Wire { fromA, fromB, fromNoise, toFilter, toAmp, toDelay, toReverb, toOutput, numWires };
 
     void setWire(Wire, std::vector<juce::Point<float>>);
-    struct Branch { std::vector<juce::Point<float>> points; std::vector<ParamId> params; };
+    struct Branch { std::vector<juce::Point<float>> points; std::vector<ParamId> params; bool random = false; };
     void setBranches(std::vector<Branch>);
 
-    void update(const Frame&, const NeuralFlow&, double seconds);
+    void update(const Frame&, const NeuralFlow&, float random, double seconds); // random: 0..1, values on their way
     float level(Wire w) const { return levels_[(size_t) w]; }
     float neuralLevel() const { return neural_; }
+    float randomLevel() const { return random_; }
 
     void paint(juce::Graphics&) override;
 
@@ -26,9 +27,10 @@ private:
 
     std::array<Path, numWires> wires_;
     std::array<float, numWires> levels_{};
-    std::vector<std::pair<Path, std::vector<ParamId>>> branches_;
+    struct Route { Path path; std::vector<ParamId> params; bool random; };
+    std::vector<Route> branches_;
     std::vector<float> branchLevels_;
-    float neural_ = 0, travel_ = 0;
+    float neural_ = 0, random_ = 0, travel_ = 0;
 };
 
 } // namespace ssv4::gui

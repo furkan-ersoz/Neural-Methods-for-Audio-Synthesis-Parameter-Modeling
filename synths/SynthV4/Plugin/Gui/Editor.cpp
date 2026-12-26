@@ -27,7 +27,7 @@ Editor::Editor(PluginProcessor& p)
       reverb_(p, "REVERB", colour::effect, {}, {{P::reverb_decay, "Decay"}, {P::reverb_tone, "Tone"}, {P::reverb_mix, "Mix"}}, std::make_unique<ReverbDisplay>(colour::effect)),
       output_(p, "OUTPUT", colour::signal, {},
               {{P::master_volume, "Volume"}, {P::master_tune, "Tune"}, {P::bend_range, "Bend"}, {P::velocity_amount, "Velocity"}}, std::make_unique<OutputDisplay>(colour::signal)),
-      target_(p), keyboard_(p, keyboardState_),
+      target_(p), random_(p), keyboard_(p, keyboardState_), rolls_(p.random().rolls()),
       vblank_(this, [this] {
           const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
           if (now - lastFrame_ > 0.014) refresh(now);
@@ -37,7 +37,7 @@ Editor::Editor(PluginProcessor& p)
     addAndMakeVisible(content_);
     content_.setSize(kWidth, kHeight);
     content_.addAndMakeVisible(flow_); // first, so that the modules cover it
-    for (juce::Component* c : std::initializer_list<juce::Component*>{&header_, &oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &target_, &delay_, &reverb_, &output_, &keyboard_})
+    for (juce::Component* c : std::initializer_list<juce::Component*>{&header_, &oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &target_, &random_, &delay_, &reverb_, &output_, &keyboard_})
         content_.addAndMakeVisible(c);
     layOut();
 
@@ -72,9 +72,10 @@ void Editor::layOut() {
     lfo2_.setBounds(x + 252 + gap, y2, 252, h2);
     env2_.setBounds(x + 2 * (252 + gap), y2, w - 2 * (252 + gap) - gap - right, h2);
     env1_.setBounds(xr, y2, right, h2);
-    target_.setBounds(x, y3, wide, h3);
-    const int effect = (w - wide - right - 3 * gap) / 2;
-    delay_.setBounds(x + wide + gap, y3, effect, h3);
+    target_.setBounds(x, y3, 252, h3);
+    random_.setBounds(x + 252 + gap, y3, 156, h3);
+    const int effect = (xr - random_.getRight() - 3 * gap) / 2;
+    delay_.setBounds(random_.getRight() + gap, y3, effect, h3);
     reverb_.setBounds(delay_.getRight() + gap, y3, effect, h3);
     output_.setBounds(xr, y3, right, h3);
     keyboard_.setBounds(x, yk, w, kHeight - yk - 10);
@@ -98,9 +99,19 @@ void Editor::layOut() {
     const float side = 12.0f, start = f(y3) + 40.0f, top = f(y1) - 8.0f, low = f(y2) - 7.0f, under = f(y3 + h3) + 8.0f;
     const auto range = [](P first, P last) { std::vector<P> v; for (int i = (int) first; i <= (int) last; ++i) v.push_back((P) i); return v; };
     std::vector<F::Branch> branches;
-    const auto above = [&](juce::Component& c, std::vector<P> ids) { const float at = f(c.getX()) + 60.0f; branches.push_back({{{f(x), start}, {side, start}, {side, top}, {at, top}, {at, f(c.getY()) + 1}}, std::move(ids)}); };
-    const auto middle = [&](juce::Component& c, std::vector<P> ids) { const float at = f(c.getX()) + 60.0f; branches.push_back({{{f(x), start}, {side, start}, {side, low}, {at, low}, {at, f(c.getY()) + 1}}, std::move(ids)}); };
-    const auto below = [&](juce::Component& c, std::vector<P> ids) { const float at = f(c.getBounds().getCentreX()), from = f(target_.getBounds().getCentreX()); branches.push_back({{{from, f(target_.getBottom()) - 1}, {from, under}, {at, under}, {at, f(c.getBottom()) - 1}}, std::move(ids)}); };
+    const float fromTarget = f(target_.getBounds().getCentreX()), fromRandom = f(random_.getBounds().getCentreX()), floor = f(target_.getBottom()) - 1;
+    const auto along = [&](juce::Component& c, float bus, std::vector<P> ids) {
+        const float at = f(c.getX()) + 60.0f, end = f(c.getY()) + 1;
+        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {side, under}, {side, bus}, {at, bus}, {at, end}}, ids, true});
+        branches.push_back({{{f(x), start}, {side, start}, {side, bus}, {at, bus}, {at, end}}, std::move(ids)});
+    };
+    const auto above = [&](juce::Component& c, std::vector<P> ids) { along(c, top, std::move(ids)); };
+    const auto middle = [&](juce::Component& c, std::vector<P> ids) { along(c, low, std::move(ids)); };
+    const auto below = [&](juce::Component& c, std::vector<P> ids) {
+        const float at = f(c.getBounds().getCentreX());
+        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {at, under}, {at, floor}}, ids, true});
+        branches.push_back({{{fromTarget, floor}, {fromTarget, under}, {at, under}, {at, floor}}, std::move(ids)});
+    };
     above(oscA_, range(P::osc_a_table, P::osc_a_level));
     above(oscB_, range(P::osc_b_table, P::osc_b_level));
     above(noise_, range(P::noise_color, P::noise_level));
@@ -141,10 +152,14 @@ void Editor::refresh(double seconds) {
     frame_.live = meters_.playing ? &meters_ : nullptr;
     frame_.sampleRate = processor_.getSampleRate() > 0 ? processor_.getSampleRate() : 44100.0;
 
+    if (const int rolls = processor_.random().rolls(); rolls != rolls_) { rolls_ = rolls; rolledAt_ = seconds; }
+    const float arriving = std::round(12.0f * juce::jlimit(0.0f, 1.0f, (float) (1.5 - (seconds - rolledAt_)) / 0.6f)) / 12.0f; // 0.9 s, then a fade
     const auto& neural = processor_.neuralFlow();
-    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_, &output_}) panel->update(frame_, neural);
+    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_}) panel->update(frame_, neural, arriving);
+    output_.update(frame_, neural);
+    random_.update(frame_);
     target_.update(neural);
-    flow_.update(frame_, neural, seconds);
+    flow_.update(frame_, neural, arriving, seconds);
     keyboard_.update(meters_, true);
     header_.update(meters_, frame_.live != nullptr);
 
@@ -200,10 +215,10 @@ void Editor::Header::paint(juce::Graphics& g) {
         g.setColour(c);
         g.fillRect(x, 23, 16, 2);
         g.setColour(colour::dim);
-        g.drawText(label, x + 22, 0, 80, getHeight() + 2, juce::Justification::centredLeft, false);
+        g.drawText(label, x + 22, 0, 100, getHeight() + 2, juce::Justification::centredLeft, false);
     };
     key(860, colour::signal, "Audio");
-    key(930, colour::neural, "Model");
+    key(930, colour::neural, "Model / Random");
     g.setColour(voices > 0 ? colour::text : colour::dim);
     g.drawText(juce::String(voices) + " / 16 voices", getWidth() - 174, 0, 150, getHeight() + 2, juce::Justification::centredRight, false);
 }

@@ -2,6 +2,7 @@
 #include "FlowLayer.h"
 #include "Keyboard.h"
 #include "Panel.h"
+#include "RandomPanel.h"
 #include "TargetPanel.h"
 
 namespace ssv4::gui {
@@ -44,6 +45,7 @@ private:
     FlowLayer flow_;
     Panel oscA_, oscB_, noise_, filter_, lfo1_, lfo2_, env2_, env1_, delay_, reverb_, output_;
     TargetPanel target_;
+    RandomPanel random_;
     juce::MidiKeyboardState keyboardState_;
     Keyboard keyboard_;
     juce::TooltipWindow tooltips_{this, 900};
@@ -51,7 +53,8 @@ private:
 
     Frame frame_;
     UiState meters_;
-    double lastNews_ = -1, lastFrame_ = 0;
+    double lastNews_ = -1, lastFrame_ = 0, rolledAt_ = -10;
+    int rolls_ = 0;
     juce::VBlankAttachment vblank_;
 };
 

@@ -1,5 +1,6 @@
 // Usage: SynthV4RenderSamples <output folder>   writes the listening examples
 //        SynthV4RenderSamples --bench           measures processor load
+#include "Characters.h"
 #include "Filter.h"
 #include "OscRig.h"
 #include "SourceMixer.h"
@@ -352,18 +353,46 @@ void bench() {
           {P::lfo1_target, (float) ModTarget::oscAWarp}, {P::lfo1_amount, 50}, {P::lfo2_target, (float) ModTarget::oscBPosition}, {P::lfo2_amount, 50}, {P::noise_level, -20}, {P::filter_cutoff, 2000}, {P::filter_drive, 6}, {P::delay_mix, 30}, {P::reverb_mix, 30}});
 }
 
+// One file per character: eight presses of the Randomise button.
+void renderCharacters(const std::filesystem::path& folder) {
+    Randomiser randomiser;
+    for (int c = 0; c < kNumCharacters; ++c) {
+        Rng rng(2026);
+        Take take;
+        const bool bass = c == (int) Character::bass, lead = c == (int) Character::lead;
+        const double seconds = bass ? 2.4 : lead ? 3.5 : 5.0;
+        for (int i = 0; i < 8; ++i) {
+            EngineRig rig;
+            const auto p = randomiser.make((Character) c, rng);
+            for (size_t k = 0; k < p.size(); ++k) rig.set((ParamId) k, p[k]);
+            std::vector<MidiEvent> e;
+            const int n = kCharacters[c].note;
+            const auto note = [&](double t, int key, double hold) { e.push_back({t, 0x90, key, 100}); e.push_back({t + hold, 0x80, key, 0}); };
+            if (bass) for (int k = 0; k < 6; ++k) note(0.3 * k, n + std::array{0, 0, 12, 0, 3, 7}[(size_t) k], 0.24);
+            else if (lead) for (int k = 0; k < 6; ++k) note(0.4 * k, n + std::array{0, 3, 7, 10, 12, 7}[(size_t) k], 0.38);
+            else if (c == (int) Character::pad) for (int k : {0, 3, 7, 12}) note(0, n + k, 3.0);
+            else note(0, n, 3.0);
+            std::stable_sort(e.begin(), e.end(), [](const auto& a, const auto& b) { return a.at < b.at; });
+            const auto x = rig.play(e, seconds);
+            take.add({x.left, x.right}, i * (seconds + 0.2), 1.0f, 0.0, 0.3);
+        }
+        take.write(folder / (std::string("Random_") + kCharacters[c].name + ".wav"));
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) { std::printf("kullanim: %s <klasor> | --bench\n", argv[0]); return 1; }
     if (std::strcmp(argv[1], "--bench") == 0) { bench(); return 0; }
     const std::filesystem::path root = argv[1];
-    for (const char* stage : {"B1", "B2", "B3", "B4", "B5", "C"}) std::filesystem::create_directories(root / stage);
+    for (const char* stage : {"B1", "B2", "B3", "B4", "B5", "C", "Random"}) std::filesystem::create_directories(root / stage);
     renderB1(root / "B1");
     renderB2(root / "B2");
     renderB3(root / "B3");
     renderB4(root / "B4");
     renderB5(root / "B5");
     renderPresets(root / "C");
+    renderCharacters(root / "Random");
     return 0;
 }

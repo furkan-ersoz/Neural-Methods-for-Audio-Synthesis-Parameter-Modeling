@@ -15,11 +15,11 @@ void FlowLayer::setWire(Wire w, std::vector<juce::Point<float>> points) { wires_
 
 void FlowLayer::setBranches(std::vector<Branch> branches) {
     branches_.clear();
-    for (auto& b : branches) branches_.emplace_back(make(b.points), std::move(b.params));
+    for (auto& b : branches) branches_.push_back({make(b.points), std::move(b.params), b.random});
     branchLevels_.assign(branches_.size(), 0.0f);
 }
 
-void FlowLayer::update(const Frame& f, const NeuralFlow& flow, double seconds) {
+void FlowLayer::update(const Frame& f, const NeuralFlow& flow, float random, double seconds) {
     using P = ParamId;
     const auto bright = [](float peak) { return peak < 1e-3f ? 0.0f : juce::jlimit(0.0f, 1.0f, (20.0f * std::log10(peak) + 60.0f) / 54.0f); };
     const auto source = [&](P id) { return f.live != nullptr && f.live->voice.env1 > 1e-3f && f[id] > info(id).min ? bright(ParamCodec::toGain(id, f[id])) : 0.0f; };
@@ -43,10 +43,11 @@ void FlowLayer::update(const Frame& f, const NeuralFlow& flow, double seconds) {
     }
     const auto status = flow.status();
     neural_ = status == NeuralFlow::Status::listening || status == NeuralFlow::Status::deciding ? 1.0f : status == NeuralFlow::Status::done ? 0.5f : 0.0f;
+    random_ = random;
     for (size_t i = 0; i < branches_.size(); ++i) {
         float decided = 0;
-        for (auto id : branches_[i].second) decided = std::max(decided, flow.confidence(id));
-        const float value = neural_ * decided;
+        for (auto id : branches_[i].params) decided = std::max(decided, flow.confidence(id));
+        const float value = branches_[i].random ? random_ : neural_ * decided;
         dirty |= !juce::exactlyEqual(value, branchLevels_[i]) || value > 0;
         branchLevels_[i] = value;
     }
@@ -72,7 +73,9 @@ void FlowLayer::drawFlow(juce::Graphics& g, const Path& p, juce::Colour c, float
 }
 
 void FlowLayer::paint(juce::Graphics& g) {
-    for (size_t i = 0; i < branches_.size(); ++i) drawFlow(g, branches_[i].first, colour::neural, branchLevels_[i], false);
+    for (const bool busy : {false, true}) // busy ones last, because branches share their first stretch
+        for (size_t i = 0; i < branches_.size(); ++i)
+            if ((branchLevels_[i] > 0) == busy) drawFlow(g, branches_[i].path, colour::neural, branchLevels_[i], false);
     for (size_t i = 0; i < wires_.size(); ++i) drawFlow(g, wires_[i], colour::signal, levels_[i], i >= toFilter);
 }
 

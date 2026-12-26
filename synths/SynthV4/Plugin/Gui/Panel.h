@@ -11,7 +11,7 @@ class Panel final : public juce::Component {
 public:
     Panel(PluginProcessor&, const juce::String& title, juce::Colour, std::vector<ParamId> choices, std::vector<KnobSpec> knobs, std::unique_ptr<Display>);
 
-    void update(const Frame&, const NeuralFlow&);
+    void update(const Frame&, const NeuralFlow&, float arriving = 0); // arriving: random values reach the knobs, 0..1
     Knob* knob(ParamId);
 
     void paint(juce::Graphics&) override;
@@ -28,6 +28,7 @@ private:
     std::vector<std::pair<ParamId, std::unique_ptr<Knob>>> knobs_;
     std::vector<ParamId> choiceIds_;
     int neuralVersion_ = -1;
+    float arriving_ = 0;
 };
 
 } // namespace ssv4::gui

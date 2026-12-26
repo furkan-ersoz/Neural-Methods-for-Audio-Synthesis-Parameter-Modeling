@@ -90,6 +90,11 @@ void PresetManager::loadInit() {
     setCurrent(-1, "Init");
 }
 
+void PresetManager::show(const juce::String& name, const Values& values) {
+    apply(values);
+    setCurrent(-1, name);
+}
+
 void PresetManager::step(int direction) {
     const int n = (int) entries_.size();
     const int from = current_ >= 0 ? current_ : direction > 0 ? -1 : 0;

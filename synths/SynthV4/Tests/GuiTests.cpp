@@ -218,6 +218,44 @@ TEST(Gui, neuralFlowOnlyMovesWithAModel) {
     save(*rig.editor, "neural_test_only");
 }
 
+TEST(Gui, randomModuleFillsTheKnobs) {
+    Rig rig;
+    auto* menu = dynamic_cast<juce::ComboBox*>(findId(*rig.editor, "random_character"));
+    auto* roll = dynamic_cast<juce::Button*>(findId(*rig.editor, "random_roll"));
+    CHECK(menu != nullptr && roll != nullptr);
+    if (menu == nullptr || roll == nullptr) return;
+    CHECK_EQ(menu->getNumItems(), kNumCharacters);
+    rig.set(ParamId::master_volume, -20);
+    rig.run(4);
+    CHECK_EQ(rig.editor->flow().randomLevel(), 0.0f);
+    for (int c = 0; c < kNumCharacters; ++c) {
+        menu->setSelectedItemIndex(c, juce::sendNotificationSync);
+        CHECK(rig.plugin.random().character() == (Character) c);
+        PresetManager::Values before{};
+        for (size_t i = 0; i < before.size(); ++i) before[i] = rig.plugin.value((ParamId) i);
+        roll->onClick();
+        int moved = 0;
+        for (size_t i = 0; i < before.size(); ++i) moved += rig.plugin.value((ParamId) i) != before[i];
+        CHECK_MSG(moved >= 12, kCharacters[c].id);
+        CHECK(rig.plugin.presets().currentName() == juce::String("Random: ") + kCharacters[c].name && !rig.plugin.presets().modified());
+        rig.run(4, {juce::MidiMessage::noteOn(1, kCharacters[c].note, (juce::uint8) 100)});
+        CHECK_EQ(rig.editor->flow().randomLevel(), 1.0f);
+        CHECK_EQ(rig.editor->flow().neuralLevel(), 0.0f); // the model did nothing
+        rig.run(30);
+        save(*rig.editor, (juce::String("random_") + kCharacters[c].id).toRawUTF8());
+        rig.run(140, {juce::MidiMessage::allSoundOff(1)});
+        CHECK_EQ(rig.editor->flow().randomLevel(), 0.0f);
+    }
+    CHECK_NEAR(rig.plugin.value(ParamId::master_volume), -20, 0.01); // play controls stay
+
+    juce::MemoryBlock state;
+    rig.plugin.getStateInformation(state);
+    const auto other = std::make_unique<PluginProcessor>(rig.temp.folder);
+    other->setStateInformation(state.getData(), (int) state.getSize());
+    CHECK(other->random().character() == Character::pad);
+    CHECK(other->presets().currentName() == "Random: Pad" && !other->presets().modified());
+}
+
 TEST(Gui, keyboardPlaysAndShowsNotes) {
     Rig rig;
     rig.plugin.playFromUi(60, 0.8f);

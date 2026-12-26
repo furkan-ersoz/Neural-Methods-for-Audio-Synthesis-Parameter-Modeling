@@ -94,7 +94,26 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Hedef ses paneli dosyayı okuyor, dalgayı, log-mel resmini ve notayı gösteriyor | Bunlar modelsiz de gerçek; eşleştirme model aşamasında |
 | Yapılmadı: hedefin gölgesi, kilitle ve yeniden ara, aday haritası, katman katman dinleme | 08'de beklemede |
 
+## E. Random modülü (26 Aralık 2026)
+| Karar | Neden |
+|---|---|
+| Beş karakter: Random, DataGen, Bass, Lead, Pad | Üst sınır 5; Random ve DataGen istenmişti, kalan üçü birbirinden en uzak temel türler |
+| Her parametrenin kendi aralığı ve dağılımı var: knob boyunca düz, birimde doğrusal, logaritmik, çan | Cutoff ve süreler logaritmik, seviye ve yüzdeler doğrusal, detune ve resonance çan |
+| Bas, lead ve pad'de modüller olasılıkla açılır (ör. Pad'de reverb %95) | Her patch'te her şey açık olursa hepsi birbirine benzer |
+| Random gerçekten her knob'da düz dağılım; yalnızca hiç duyulmayan patch yeniden çekilir | "Direkt tüm parametreler random" |
+| Bass, Lead ve Pad factory preset'lerin yüksekliğine getirilir (-20 LUFS) | Tuşa her basışta ses seviyesi zıplamasın. Volume knob'una dokunulmaz |
+| Random ve DataGen'in seviyesi düzeltilmez | Dağılımları bozulmasın |
+| **DataGen geçici**: 03 ve 10'daki V4 veri kurallarıyla yazıldı | V4 veri üreticisi henüz yok; ayrıca konuşulacak. Modül açılma olasılıkları (B %50, noise %30, LFO %50, delay/reverb %30) benim tahminim |
+| DataGen'de tek LFO hep LFO 1, ikisi açıksa yavaş olan LFO 1; FM yokken A daha gür | Aynı sesin iki farklı etiketi olmasın |
+| V3'ün Random kodu ve profilleri kullanılmadı | V3'te kategorikler 6 basamakla sınırlıydı (G5) ve log iki kez uygulanıyordu (K3) |
+| Tanımlar tek dosyada, JUCE'siz: `Random/Characters.cpp` | Veri üretici de aynı kodu kullanacak |
+| Mavi hat artık "Model / Random"; üretilen değerler oradan akar, 1,5 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
+| Ses hemen değişir, akış yalnızca gösterir | Değerler tek tek gelseydi arada istenmeyen sesler duyulurdu |
+| Random; volume, tune, bend ve velocity'ye dokunmaz | Preset'lerle aynı kural |
+| Seçilen karakter projeyle kaydedilir | Proje açılınca kaldığın yerden devam |
+
 ## Doğrulanmayanlar
+- Random karakterlerinin tınısı kulakla dinlenmedi; bas, lead ve pad farkı ölçümle doğrulandı.
 - Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.
 - Standalone penceresinin açıldığı ve boyutu görüldü, ekran kaydı izni olmadığı için fotoğrafı çekilemedi. Görünüm, aynı arayüzün program içi görüntüsünden incelendi.
 - `SMARTSYNTH_BUILD_LEGACY=ON` yalnızca yapılandırıldı, V1–V3 derlenmedi.

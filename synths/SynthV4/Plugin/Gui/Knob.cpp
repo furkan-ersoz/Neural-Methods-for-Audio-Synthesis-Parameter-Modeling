@@ -96,7 +96,7 @@ void Knob::Dial::paint(juce::Graphics& g) {
         g.fillEllipse(juce::Rectangle<float>(5.0f, 5.0f).withCentre(centre.getPointOnCircumference(radius, angle(*knob.live_))));
     }
     if (knob.neural_ >= 0.0f) {
-        g.setColour(colour::neural.withAlpha(0.35f + 0.65f * knob.neural_));
+        g.setColour(colour::neural.withAlpha(0.2f + 0.8f * knob.neural_));
         g.drawEllipse(r.reduced(-1.5f), 1.3f);
     }
 }
