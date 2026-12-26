@@ -48,9 +48,11 @@ CLIPS=100000 LIMIT=30000 bash ml/runpod.sh all steps=100000
 ```
 
 - Kesilirse aynı komut kaldığı yerden sürer. Ctrl-C yalnızca günlüğü izlemeyi bırakır; günlükler `/workspace/ssv4/logs`.
-- Bitince pod'u durdurmak için başına `STOP_POD=1` ekle. Bir adım hata verirse pod **durmaz**, ücret işler.
+- Bitince pod'u kapatmak için `all` komutunun başına `END_POD=stop` veya `END_POD=delete` ekle; verilmezse pod açık kalır. Sonuç dosyaları kalıcı diskte tam değilse veya bir adım hata verirse pod **kapanmaz**, ücret işler.
+- `END_POD=delete` pod'u kalıcı siler ve yalnızca network volume bağlıyken çalışır: normal volume disk pod'la birlikte silinir, network volume kalır.
+- Çekirdek sayısı `RUNPOD_CPU_COUNT`'tan, o yoksa konteynerin cgroup sınırından alınır. Elle vermek için: `RUNPOD_CPU_COUNT=16 bash ml/runpod.sh data`.
 - Veri üretimi bitmeden `git pull` yapma: manifest commit'i de tutar, yarım set başka commit'le devam etmez.
-- Benchmark "GPU veri bekliyor" derse: `workers=16`, ya da seti pod'un yerel diskine al.
+- Benchmark "GPU veri bekliyor" derse: `workers=16`, ya da setleri pod'un yerel diskine al: `SETS=/root/ssv4-data`. Orası pod kapanınca silinir, checkpoint ve raporlar `WORK` altında kalır.
 
 **Sonuçları Mac'e indir** (adres ve port pod'un Connect sayfasında):
 

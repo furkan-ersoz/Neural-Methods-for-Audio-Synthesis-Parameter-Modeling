@@ -136,9 +136,15 @@ Kod `synths/SynthV4/DataGen/` altında. Klibin tarifi [12](12-V4-DataGen-Promptu
 | Manifest'teki her şey (git commit'i dahil) aynı değilse devam etmiyor | İki farklı motorun sesi tek sette karışmasın |
 | Parça `.tmp` adıyla yazılır, bitince adı değişir, etiket en son | Yarım parça hiçbir zaman geçerli görünmez |
 | Aynı klasöre iki üretim birden yazamaz | Birbirinin dosyasını bozmasınlar |
+| A'nın temel frekansı (nota + Coarse + Fine) 30 Hz altındaysa DataGen adayı çalınmadan elenir; patch, nota ve süre birlikte yeniden çekilir | Furkan'ın kararı. Modelin mel'i de 30 Hz'ten başlıyor. Diğer karakterlerde ve plugin'in Random düğmesinde sınır yok, manifest'te `lowest_hz` onlarda `null` |
+| Nedeni `too_low`, listenin sonuna eklendi; seviyesi NaN | Eski setlerin neden kodları değişmez ve okunmaya devam eder. Aday hiç çalınmadığı için seviyesi yok |
+| Motor ve Random, Debug derlemede de `-O2` | `-O0` ile 10 ses gerçek zamana yetişmiyordu. M2'de 1 saniyelik 10 ses en ağır preset'te 584 ms'den 93 ms'ye indi, dondurulmuş ses testi Debug'da da geçiyor |
+| `Ui.tripleBufferNeverTears` içinde yazan, her 1000 blokta okuyanı bekler | Okuma sayısı artık işlemci yüküne bağlı değil. Aynı anda 40 kopyası geçti, bilerek bozulan tampon 3 denemede 3 kez yakalandı |
 | Motor testlerindeki bellek sayacı Linux'ta `malloc` ailesini kendisi tanımlıyor | glibc'de macOS'taki gibi bir dinleme noktası yok |
 
-**Deneme seti** (1000 klip, seed 1): 1090 adayın 90'ı (%8,3) sessiz olduğu için elendi; 82'si filtreden, 3'ü yavaş attack'tan, 5'i diğer. M2'de saniyede mono 117, stereo 107 klip.
+**Deneme seti** (1000 klip, seed 1): 1208 adayın 119'u (%9,9) 30 Hz altında kaldığı, 89'u (%7,4) sessiz olduğu için elendi. Sessizlerin 80'i filtreden, 4'ü yavaş attack'tan, 5'i diğer. M2'de saniyede mono 118 klip.
+
+30 Hz sınırından önce aynı seed'de 1090 adayın 90'ı (%8,3) elenmişti, hepsi sessizdi; kliplerin 95'i 30 Hz altındaydı. Hiç pes aday çekilmeyen 898 klip iki sette bit bit aynı. Sınırın yan etkisi: nota ve A Coarse artık tam eşit dağılmıyor. 24-35 arası notalar kliplerin %19,0'ından %12,7'sine, -12'nin altındaki Coarse %24,6'dan %19,5'e indi.
 
 **Model aşaması için not:** Kliplerin %11'inde A FM kullanıyor ama B kapalı. O kliplerde B duyulmaz ama varsayılan ayarlarıyla A'nın tınısını belirler. Kayıptan çıkarılacak etkisiz parametreler seçilirken bu istisna unutulmamalı.
 
@@ -162,6 +168,10 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 | Ölçüm önce test etiketlerini aynı seed'le yeniden çalar, 1 dB'den fazla fark varsa durur | Set ile motor sürümünün aynı olduğu kanıtlanır |
 | ONNX opset 18, testler ONNX Runtime 1.26.0 ile | V1-V3 sürüm sabitlemiyor, Homebrew'daki kütüphaneye bağlanıyor; Mac'te kurulu olan 1.26.0 |
 | MPS'e `non_blocking` kopya yok | Eğitim koşulunda 300 grubun 298'i GPU'ya bozuk ulaşıyordu; kaybın eksi çıkmasıyla fark edildi. Test koruyor |
+| `/etc/rp_environment` varsa `ml/runpod.sh` başında yüklenir, komut satırında verilen değişken dosyadakini ezer | Etkileşimsiz SSH kabuğu RunPod değişkenlerini görmeyebilir; dosya pod'un bütün değişkenlerini içerdiği için `CLIPS` gibi bir ayarı sessizce değiştirebilirdi |
+| `RUNPOD_CPU_COUNT` yoksa cgroup sınırı (v2 veya v1) yukarı yuvarlanır, sınır yoksa `nproc`; sonuç aynı adla dışa aktarılır | `nproc` bütün sunucuyu sayabilir. DataGen/runpod.sh ve ml/render.py zaten bu değişkeni okuyor |
+| `END_POD=stop\|delete`, varsayılan boş. `delete` yalnızca `RUNPOD_VOLUME_ID` doluysa, en baştan kontrol edilir | RunPod belgesine göre pod silinince network volume dışındaki her şey silinir; `/workspace` normal volume disk ise eski kontroller sonuçları koruyamazdı |
+| Veri klasörü `SETS` ile değişir | Setler pod'un hızlı yerel diskine alınabilsin, sonuçlar `WORK` altında kalsın |
 
 **Bilinen sınır:** Kliplerin %35'inde A yalnız çalıyor ve klip -1 dBFS'e getirildiği için A Level sesten neredeyse okunamaz. Rapor bu klipleri ayrı satırda gösterir; düşük R² orada model hatası değildir.
 
@@ -178,7 +188,7 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 
 **ONNX** (M2 CPU): regresyon 30,7 MB ve 0,03 s. Flow 59,9 MB (kodlayıcı 30,1, adım 29,5, çözücü 0,2); 16 aday ve 32 adım 1,9 s, motorda çalmak 0,2 s. PyTorch ile en büyük parametre farkı, aralığın yüz binde 7'si.
 
-**Doğrulanmadı:** CUDA (bf16, `torch.compile`), `ml/runpod.sh` gerçek bir pod'da, pod'u durdurma. Script'in adımları Mac'te sahte GPU komutuyla ve küçük modelle çalıştırıldı.
+**Doğrulanmadı:** CUDA (bf16, `torch.compile`), `ml/runpod.sh` gerçek bir pod'da, pod'u durdurma ve silme, gerçek `/etc/rp_environment` ve gerçek cgroup sınırı, bu değişikliklerin Linux'ta derlenmesi. Script'in adımları Mac'te sahte GPU komutuyla ve küçük modelle çalıştırıldı; ortam, çekirdek ve kapatma kuralları sahte dosyalar ve sahte `runpodctl` ile denendi.
 
 ## Doğrulanmayanlar
 - Linux derlemesi, `runpod.sh` ve glibc bellek sayacı hiç çalıştırılmadı: OrbStack kurulu değildi. Motor, üretici ve üretici testleri macOS'taki GCC 15 ile hatasız derleniyor, ama bu Linux testinin yerini tutmaz.
