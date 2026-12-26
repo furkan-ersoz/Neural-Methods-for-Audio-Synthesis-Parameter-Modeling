@@ -1,6 +1,7 @@
 #include "Gui/Editor.h"
 #include "TestFramework.h"
 #include <CoreFoundation/CoreFoundation.h>
+#include <thread>
 
 #pragma clang diagnostic ignored "-Wfloat-equal"
 
@@ -234,12 +235,41 @@ TEST(Gui, randomModuleFillsTheKnobs) {
         PresetManager::Values before{};
         for (size_t i = 0; i < before.size(); ++i) before[i] = rig.plugin.value((ParamId) i);
         roll->onClick();
+        CHECK(rig.plugin.random().busy());
+        for (size_t i = 0; i < before.size(); ++i) CHECK_MSG(rig.plugin.value((ParamId) i) == before[i], "nothing may jump on the press");
+        rig.run(1);
+        CHECK_EQ(rig.editor->flow().randomLevel(), 1.0f); // the signal leaves at once
+        for (int i = 0; i < 400 && rig.plugin.random().drawing(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
+        CHECK(!rig.plugin.random().drawing());
+        const auto shot = [&](const char* when) { if (c == (int) Character::pad) save(*rig.editor, (juce::String("random_") + when).toRawUTF8()); };
+        // Every knob travels: over many frames, in one direction, without a leap.
+        std::array<float, kNumPatchParams> last{}, step{}, from{};
+        std::array<int, kNumPatchParams> frames{};
+        const auto norm = [&](size_t i) { return rig.plugin.parameter((ParamId) i).getValue(); };
+        for (size_t i = 0; i < last.size(); ++i) from[i] = last[i] = norm(i);
+        int n = 0;
+        for (; n < 200 && rig.plugin.random().busy(); ++n) {
+            rig.editor->refresh(rig.now += 1.0 / 60);
+            if (n == 8) shot("travelling");
+            if (n == 30) shot("gliding");
+            for (size_t i = 0; i < last.size(); ++i) {
+                const float now = norm(i), d = std::abs(now - last[i]);
+                frames[i] += d > 0;
+                step[i] = std::max(step[i], d);
+                last[i] = now;
+            }
+        }
+        CHECK_MSG(n > 40 && n < 80, std::to_string(n)); // 0.7 to 1.3 s
+        for (size_t i = 0; i < last.size(); ++i) {
+            const float way = std::abs(last[i] - from[i]);
+            if (kParams[i].curve == Curve::choice || kParams[i].curve == Curve::integer || way < 0.05f) continue;
+            CHECK_MSG(frames[i] >= 25 && step[i] < 0.08f * way, std::string(kParams[i].id) + " " + std::to_string(frames[i]) + " " + std::to_string(step[i] / way));
+        }
         int moved = 0;
         for (size_t i = 0; i < before.size(); ++i) moved += rig.plugin.value((ParamId) i) != before[i];
         CHECK_MSG(moved >= 12, kCharacters[c].id);
         CHECK(rig.plugin.presets().currentName() == juce::String("Random: ") + kCharacters[c].name && !rig.plugin.presets().modified());
         rig.run(4, {juce::MidiMessage::noteOn(1, kCharacters[c].note, (juce::uint8) 100)});
-        CHECK_EQ(rig.editor->flow().randomLevel(), 1.0f);
         CHECK_EQ(rig.editor->flow().neuralLevel(), 0.0f); // the model did nothing
         rig.run(30);
         save(*rig.editor, (juce::String("random_") + kCharacters[c].id).toRawUTF8());
@@ -286,6 +316,101 @@ TEST(Device, clickingAKeyPlaysIt) {
     keyboard->mouseUp(mouse(key));
     rig.run(60);
     CHECK(rig.audio.getRMSLevel(0, 0, 512) < 1e-4f);
+}
+
+// How long the interface thread is busy without a break while the Random module works, in a real window.
+TEST(Gui, randomGlideGivesWay) {
+    Rig rig;
+    auto& random = rig.plugin.random();
+    random.setCharacter(Character::random);
+    const auto start = [&] {
+        random.roll();
+        for (int i = 0; i < 400 && random.drawing(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
+        for (int i = 0; i < 36; ++i) rig.editor->refresh(rig.now += 1.0 / 60);
+        CHECK(random.busy());
+    };
+    const auto settle = [&] { for (int i = 0; i < 120; ++i) rig.editor->refresh(rig.now += 1.0 / 60); CHECK(!random.busy()); };
+
+    start(); // a preset chosen on the way wins completely
+    rig.plugin.presets().load(3);
+    CHECK(!random.busy());
+    settle();
+    CHECK(rig.plugin.presets().currentName() == "FM Growl" && !rig.plugin.presets().modified());
+
+    start(); // so does a knob the host moves
+    rig.set(ParamId::env1_attack, 1234);
+    settle();
+    CHECK_NEAR(rig.plugin.value(ParamId::env1_attack), 1234, 1);
+
+    start(); // a project saved on the way holds the finished patch
+    juce::MemoryBlock state;
+    rig.plugin.getStateInformation(state);
+    settle();
+    const auto other = std::make_unique<PluginProcessor>(rig.temp.folder);
+    other->setStateInformation(state.getData(), (int) state.getSize());
+    for (int i = 0; i < kNumPatchParams; ++i) CHECK_MSG(std::abs(other->parameter((ParamId) i).getValue() - rig.plugin.parameter((ParamId) i).getValue()) < 1e-4f, kParams[i].id);
+    CHECK(!other->presets().modified());
+
+    start(); // pressing again on the way starts from where the knobs are
+    start();
+    settle();
+    CHECK(!rig.plugin.presets().modified());
+
+    random.roll(); // closed window: the patch still arrives
+    rig.editor = nullptr;
+    for (int i = 0; i < 100 && random.busy(); ++i) rig.pump(20);
+    CHECK(!random.busy() && !rig.plugin.presets().modified());
+}
+
+TEST(Device, randomiseNeverBlocksTheWindow) {
+    Rig rig;
+    rig.editor->setVisible(true);
+    rig.editor->addToDesktop(juce::ComponentPeer::windowIsTemporary);
+    rig.pump(500);
+    struct Busy { double since = 0; std::vector<double> stretches; } busy;
+    CFRunLoopObserverContext context{0, &busy, nullptr, nullptr, nullptr};
+    const auto observer = CFRunLoopObserverCreate(nullptr, kCFRunLoopEntry | kCFRunLoopAfterWaiting | kCFRunLoopBeforeWaiting | kCFRunLoopExit, true, 1 << 30, []( // last in line: macOS paints from such an observer too
+        CFRunLoopObserverRef, CFRunLoopActivity what, void* info) {
+        auto& b = *static_cast<Busy*>(info);
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        if (what == kCFRunLoopEntry || what == kCFRunLoopAfterWaiting) b.since = now;
+        else b.stretches.push_back(now - b.since);
+    }, &context);
+    CFRunLoopAddObserver(CFRunLoopGetCurrent(), observer, kCFRunLoopCommonModes);
+    auto* roll = dynamic_cast<juce::Button*>(findId(*rig.editor, "random_roll"));
+    for (int round = 0; round < kNumCharacters + 2; ++round) {
+        const int c = round % kNumCharacters;
+        if (round == kNumCharacters) rig.editor->setSize(1736, 1064); // 1.4 times the design
+        rig.plugin.random().setCharacter((Character) c);
+        std::atomic<bool> stop{false}; // three held notes, so that every screen and meter moves as well
+        std::thread audio([&] {
+            juce::MidiBuffer midi;
+            for (int n : {57, 60, 64}) midi.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8) 100), 0);
+            while (!stop) { rig.plugin.processBlock(rig.audio, midi); midi.clear(); std::this_thread::sleep_for(std::chrono::microseconds(11000)); }
+            midi.addEvent(juce::MidiMessage::allSoundOff(1), 0);
+            rig.plugin.processBlock(rig.audio, midi);
+        });
+        rig.pump(400); // the first moving picture of a new window makes macOS prepare the graphics card, for about 40 ms
+        busy.stretches.clear();
+        juce::MessageManager::callAsync([roll] { roll->onClick(); });
+        std::vector<double> frames;
+        {
+            const juce::VBlankAttachment screen(rig.editor.get(), [&] { frames.push_back(juce::Time::getMillisecondCounterHiRes()); });
+            rig.pump(1500);
+        }
+        stop = true;
+        audio.join();
+        double gap = 0;
+        for (size_t i = 1; i < frames.size(); ++i) gap = std::max(gap, frames[i] - frames[i - 1]);
+        auto& s = busy.stretches;
+        std::sort(s.begin(), s.end());
+        const auto over = [&](double limit) { return (int) std::count_if(s.begin(), s.end(), [limit](double ms) { return ms > limit; }); };
+        std::printf("  %-8s %4d px: en uzun mesgul %.1f ms, 4 ms ustu %d kez; %d kare, en uzun ara %.0f ms\n", kCharacters[c].id, rig.editor->getWidth(), s.back(), over(4), (int) frames.size(), gap);
+        CHECK_MSG(frames.size() > 80 && gap < 40, kCharacters[c].id); // 60 per second
+        CHECK_MSG(s.back() < 16, kCharacters[c].id);
+    }
+    CFRunLoopObserverInvalidate(observer);
+    CFRelease(observer);
 }
 
 TEST(Gui, presetsLoadStepSaveAndSurviveTheHost) {

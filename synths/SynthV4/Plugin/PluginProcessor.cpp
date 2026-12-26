@@ -104,12 +104,14 @@ void PluginProcessor::getStateInformation(juce::MemoryBlock& data) {
     auto tree = state_.copyState();
     tree.setProperty("schemaVersion", kSchemaVersion, nullptr);
     presets_.writeTo(tree);
+    random_.writeTargets(tree);
     if (const auto xml = tree.createXml()) copyXmlToBinary(*xml, data);
 }
 
 void PluginProcessor::setStateInformation(const void* data, int size) {
     if (const auto xml = getXmlFromBinary(data, size); xml != nullptr && xml->hasTagName(state_.state.getType())) {
         const auto tree = juce::ValueTree::fromXml(*xml);
+        random_.cancel();
         state_.replaceState(tree);
         presets_.readFrom(tree);
     }

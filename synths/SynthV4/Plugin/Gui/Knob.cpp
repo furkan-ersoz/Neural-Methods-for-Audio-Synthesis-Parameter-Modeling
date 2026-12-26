@@ -8,7 +8,7 @@ float angle(float norm) { return kStart + norm * (kEnd - kStart); }
 }
 
 Knob::Knob(PluginProcessor& p, ParamId id, const juce::String& label, juce::Colour c)
-    : parameter_(p.parameter(id)), id_(id), label_(label), colour_(c), attachment_(parameter_, dial_) {
+    : random_(p.random()), parameter_(p.parameter(id)), id_(id), label_(label), colour_(c), attachment_(parameter_, dial_) {
     dial_.setComponentID(info(id).id);
     dial_.setTitle(info(id).name);
     dial_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -102,6 +102,7 @@ void Knob::Dial::paint(juce::Graphics& g) {
 }
 
 void Knob::Dial::mouseDown(const juce::MouseEvent& e) {
+    knob.random_.release(knob.id_);
     if (!e.mods.isPopupMenu()) { juce::Slider::mouseDown(e); return; }
     if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
         if (auto* host = editor->getHostContext())

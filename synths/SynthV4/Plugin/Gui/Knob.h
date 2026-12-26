@@ -28,6 +28,7 @@ private:
     };
     void showValue();
 
+    RandomPatch& random_;
     juce::RangedAudioParameter& parameter_;
     ParamId id_;
     juce::String label_;

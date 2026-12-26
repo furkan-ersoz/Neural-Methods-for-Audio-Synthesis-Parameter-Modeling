@@ -107,8 +107,13 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | DataGen'de tek LFO hep LFO 1, ikisi açıksa yavaş olan LFO 1; FM yokken A daha gür | Aynı sesin iki farklı etiketi olmasın |
 | V3'ün Random kodu ve profilleri kullanılmadı | V3'te kategorikler 6 basamakla sınırlıydı (G5) ve log iki kez uygulanıyordu (K3) |
 | Tanımlar tek dosyada, JUCE'siz: `Random/Characters.cpp` | Veri üretici de aynı kodu kullanacak |
-| Mavi hat artık "Model / Random"; üretilen değerler oradan akar, 1,5 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
-| Ses hemen değişir, akış yalnızca gösterir | Değerler tek tek gelseydi arada istenmeyen sesler duyulurdu |
+| Mavi hat artık "Model / Random"; üretilen değerler oradan akar, yaklaşık 1,3 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
+| Patch arka planda çekilip dinlenir | Arayüz thread'indeyken pencere 42–84 ms donuyordu |
+| Sinyal basınca hemen yola çıkar (4500 piksel/sn), ulaştığı modülün knob'ları 0,55 sn'de yerine kayar; toplam yaklaşık 1 sn | Furkan'ın isteği: hareket görülsün ama uzun sürmesin |
+| Kayan, gerçek parametrelerdir; çalan ses de onlarla birlikte geçer | Ekran ile ses aynı kalır. Önceki "ses hemen değişir" kararının yerine geçti |
+| Tablo, filtre tipi gibi menüler kaymaz, sinyal gelince değişir | Arada anlamlı bir değerleri yok |
+| Kayma sırasında preset yüklemek, knob tutmak veya otomasyon kazanır; proje kaydedilirse bitmiş patch yazılır | Yarım patch kaydedilmesin, kullanıcıyla çekişmesin |
+| Noise ekranı filtre tablosunu yalnızca örnekleme hızı değişince kurar; akış katmanı yalnızca kablo şeritlerini yeniler | Her karede milisaniyeler alıyordu, knob elle çevrilince de |
 | Random; volume, tune, bend ve velocity'ye dokunmaz | Preset'lerle aynı kural |
 | Seçilen karakter projeyle kaydedilir | Proje açılınca kaldığın yerden devam |
 

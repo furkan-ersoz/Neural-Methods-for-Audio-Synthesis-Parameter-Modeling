@@ -107,10 +107,13 @@ void WaveDisplay::draw(juce::Graphics& g, juce::Rectangle<float> r) {
 void NoiseDisplay::update(const Frame& f) {
     setActive(f[ParamId::noise_level] > -60);
     const bool moved = glide(level_, f.live != nullptr && f[ParamId::noise_level] > -60 ? f.live->voice.env1 : 0.0f);
-    if (!changed(key_, {f[ParamId::noise_color], f[ParamId::noise_level], (float) f.sampleRate})) { if (moved) repaint(); return; }
-    if (colors_ == nullptr) colors_ = std::make_unique<NoiseColors>();
-    colors_->prepare(f.sampleRate);
-    const auto c = colors_->at(key_[0] / 100);
+    const bool newRate = changed(rate_, f.sampleRate);
+    if (newRate) { // takes milliseconds
+        if (colors_ == nullptr) colors_ = std::make_unique<NoiseColors>();
+        colors_->prepare(f.sampleRate);
+    }
+    if (!changed(color_, f[ParamId::noise_color]) && !newRate) { if (moved) repaint(); return; }
+    const auto c = colors_->at(color_ / 100);
     const double rate = f.sampleRate * kOversampling;
     for (size_t i = 0; i < db_.size(); ++i) { // response of the same two one-pole filters the noise runs through
         const std::complex<double> z = std::polar(1.0, -juce::MathConstants<double>::twoPi * hzAt((float) i / (float) (db_.size() - 1)) / rate);

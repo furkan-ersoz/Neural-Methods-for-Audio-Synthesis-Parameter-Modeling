@@ -23,7 +23,8 @@ public:
     bool load(int index);
     void loadInit();
     void step(int direction);
-    void show(const juce::String& name, const Values&); // a patch that is not in the list
+    void announce(const juce::String& name, const Values&); // a patch that is not in the list; its values are set elsewhere
+    std::function<void()> beforeChange;                      // the whole patch is about to be replaced
     juce::Result save(const juce::String& name); // refuses to overwrite a factory name; overwrites a user preset
 
     void writeTo(juce::ValueTree&) const;

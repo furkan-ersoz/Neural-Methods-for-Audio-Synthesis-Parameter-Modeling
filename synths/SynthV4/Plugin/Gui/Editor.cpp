@@ -27,7 +27,7 @@ Editor::Editor(PluginProcessor& p)
       reverb_(p, "REVERB", colour::effect, {}, {{P::reverb_decay, "Decay"}, {P::reverb_tone, "Tone"}, {P::reverb_mix, "Mix"}}, std::make_unique<ReverbDisplay>(colour::effect)),
       output_(p, "OUTPUT", colour::signal, {},
               {{P::master_volume, "Volume"}, {P::master_tune, "Tune"}, {P::bend_range, "Bend"}, {P::velocity_amount, "Velocity"}}, std::make_unique<OutputDisplay>(colour::signal)),
-      target_(p), random_(p), keyboard_(p, keyboardState_), rolls_(p.random().rolls()),
+      target_(p), random_(p), keyboard_(p, keyboardState_),
       vblank_(this, [this] {
           const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
           if (now - lastFrame_ > 0.014) refresh(now);
@@ -123,6 +123,7 @@ void Editor::layOut() {
     below(delay_, range(P::delay_time, P::delay_mix));
     below(reverb_, range(P::reverb_decay, P::reverb_mix));
     flow_.setBranches(std::move(branches));
+    for (const auto& p : kParams) processor_.random().setArrival(p.param, flow_.arrival(p.param));
 }
 
 void Editor::paint(juce::Graphics& g) { g.fillAll(colour::background); }
@@ -147,19 +148,18 @@ void Editor::refresh(double seconds) {
         meters_.limiterGain = 1;
         meters_.scope.fill(0);
     }
+    auto& random = processor_.random();
+    random.advance(seconds);
     for (const auto& p : kParams) frame_.values[(size_t) p.param] = processor_.value(p.param);
     frame_.meters = &meters_;
     frame_.live = meters_.playing ? &meters_ : nullptr;
     frame_.sampleRate = processor_.getSampleRate() > 0 ? processor_.getSampleRate() : 44100.0;
 
-    if (const int rolls = processor_.random().rolls(); rolls != rolls_) { rolls_ = rolls; rolledAt_ = seconds; }
-    const float arriving = std::round(12.0f * juce::jlimit(0.0f, 1.0f, (float) (1.5 - (seconds - rolledAt_)) / 0.6f)) / 12.0f; // 0.9 s, then a fade
     const auto& neural = processor_.neuralFlow();
-    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_}) panel->update(frame_, neural, arriving);
-    output_.update(frame_, neural);
+    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_, &output_}) panel->update(frame_, neural, random);
     random_.update(frame_);
     target_.update(neural);
-    flow_.update(frame_, neural, arriving, seconds);
+    flow_.update(frame_, neural, random, seconds);
     keyboard_.update(meters_, true);
     header_.update(meters_, frame_.live != nullptr);
 
@@ -200,7 +200,7 @@ void Editor::Header::resized() {
 
 void Editor::Header::update(const UiState& s, bool) {
     auto& presets = editor.processor_.presets();
-    const auto name = presets.currentName() + (presets.modified() ? " *" : "");
+    const auto name = presets.currentName() + (presets.modified() && !editor.processor_.random().busy() ? " *" : "");
     if (name != shown) { shown = name; preset.setButtonText(name); }
     if (voices != s.voices) { voices = s.voices; repaint(getWidth() - 180, 0, 180, getHeight()); }
 }
@@ -261,6 +261,7 @@ void Editor::Header::askForName() {
         safe->dialog_->setLookAndFeel(nullptr);
         safe->dialog_ = nullptr;
         if (result != 1) return;
+        safe->processor_.random().finish();
         if (const auto saved = safe->processor_.presets().save(name); saved.failed())
             juce::AlertWindow::showAsync(juce::MessageBoxOptions().withTitle("Preset not saved").withMessage(saved.getErrorMessage()).withButton("OK").withAssociatedComponent(safe), nullptr);
     }));

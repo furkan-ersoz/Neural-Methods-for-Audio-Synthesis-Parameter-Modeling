@@ -50,8 +50,8 @@ public:
 private:
     void draw(juce::Graphics&, juce::Rectangle<float>) override;
     std::array<float, 48> db_{};
-    std::array<float, 3> key_{-1, -1, -1};
-    float level_ = 0;
+    float color_ = -1, level_ = 0;
+    double rate_ = 0;
     std::unique_ptr<NoiseColors> colors_;
 };
 

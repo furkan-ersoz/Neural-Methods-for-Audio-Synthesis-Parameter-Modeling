@@ -15,12 +15,12 @@ Knob* Panel::knob(ParamId id) {
     return nullptr;
 }
 
-void Panel::update(const Frame& frame, const NeuralFlow& flow, float arriving) {
+void Panel::update(const Frame& frame, const NeuralFlow& flow, const RandomPatch& random) {
     display_->update(frame);
-    if (neuralVersion_ == flow.version() && juce::exactlyEqual(arriving_, arriving)) return;
-    neuralVersion_ = flow.version();
-    arriving_ = arriving;
-    for (auto& [id, k] : knobs_) k->setNeural(std::max(flow.confidence(id), arriving > 0 ? arriving : -1.0f));
+    for (auto& [id, k] : knobs_) {
+        const float arriving = std::round(8 * random.arriving(id)) / 8;
+        k->setNeural(std::max(flow.confidence(id), arriving > 0 ? arriving : -1.0f));
+    }
 }
 
 void Panel::paintBox(juce::Graphics& g, juce::Component& c, const juce::String& title, juce::Colour colour) {

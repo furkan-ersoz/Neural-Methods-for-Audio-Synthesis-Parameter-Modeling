@@ -42,6 +42,7 @@ PresetManager::Values PresetManager::read() const {
 }
 
 void PresetManager::apply(const Values& values) {
+    if (beforeChange) beforeChange();
     for (int i = 0; i < kNumPatchParams; ++i) {
         auto* p = state_.getParameter(kParams[i].id);
         const float norm = p->convertTo0to1(values[(size_t) i]);
@@ -90,8 +91,8 @@ void PresetManager::loadInit() {
     setCurrent(-1, "Init");
 }
 
-void PresetManager::show(const juce::String& name, const Values& values) {
-    apply(values);
+void PresetManager::announce(const juce::String& name, const Values& values) {
+    loaded_ = values;
     setCurrent(-1, name);
 }
 

@@ -53,8 +53,7 @@ private:
 
     Frame frame_;
     UiState meters_;
-    double lastNews_ = -1, lastFrame_ = 0, rolledAt_ = -10;
-    int rolls_ = 0;
+    double lastNews_ = -1, lastFrame_ = 0;
     juce::VBlankAttachment vblank_;
 };
 
