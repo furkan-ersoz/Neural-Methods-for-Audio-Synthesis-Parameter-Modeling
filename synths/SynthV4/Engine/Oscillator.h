@@ -39,6 +39,7 @@ public:
     static constexpr int kCopies = 7;
 
     void prepare(double sampleRate, const WavetableBank& bank);
+    void reset() noexcept { player_.fade = modulator_.fade = 1.0f; } // drops a cross-fade the last note left unfinished
     // staggerTicks delays the first rebuild so that a chord's voices do not all rebuild in the same tick.
     void start(int staggerTicks = 0) noexcept;
 

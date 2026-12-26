@@ -111,3 +111,27 @@ TEST(Engine, noteSeedChangesOnlyTheNoise) {
     CHECK_MSG(std::abs(ab / std::sqrt(aa * bb)) < 0.05, std::to_string(ab / std::sqrt(aa * bb)));
     CHECK_NEAR(analysis::db(std::sqrt(aa / bb)), 0, 0.5);
 }
+
+// An FM note can stop while oscillator B is between two periods; B must not stay there in the next one.
+TEST(Engine, resetLeavesNoTrace) {
+    const auto movingB = [](EngineRig& rig, WarpA warp) {
+        rig.set(ParamId::osc_a_warp_type, (float) (int) warp);
+        rig.set(ParamId::osc_a_warp_amt, 80);
+        rig.set(ParamId::osc_b_level, -6);
+        rig.set(ParamId::lfo1_target, (float) (int) ModTarget::oscBPosition);
+        rig.set(ParamId::lfo1_amount, 100);
+        rig.set(ParamId::lfo1_rate, 20);
+        rig.engine->reset();
+    };
+    EngineRig fresh;
+    movingB(fresh, WarpA::off);
+    const auto wanted = fresh.play({{0, 0x90, 60, 100}}, 0.5);
+    for (double stop = 0.1; stop < 0.106; stop += 0.0005) {
+        EngineRig used;
+        movingB(used, WarpA::fm);
+        used.play({{0, 0x90, 48, 100}}, stop);
+        movingB(used, WarpA::off);
+        const auto got = used.play({{0, 0x90, 60, 100}}, 0.5);
+        CHECK_MSG(got.left == wanted.left && got.right == wanted.right, std::to_string(stop));
+    }
+}

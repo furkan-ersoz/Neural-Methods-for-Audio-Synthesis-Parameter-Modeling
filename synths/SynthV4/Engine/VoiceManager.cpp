@@ -10,7 +10,7 @@ void VoiceManager::prepare(double sampleRate) {
 
 void VoiceManager::reset(std::uint32_t noteSeed) noexcept {
     for (auto& s : slots_) {
-        s.voice.kill();
+        s.voice.reset();
         s.keyDown = s.pedalled = false;
         s.offset = 0;
     }
