@@ -96,6 +96,26 @@ Cause ClipMaker::causeOf(Candidate c, std::uint32_t noteSeed) {
     return modulated && heard() ? Cause::levelModulation : Cause::other;
 }
 
+Sound ClipMaker::written(double level, int channels) const {
+    Sound sound{{}, 1.0f, (float) level};
+    const float* const shifted[] = {left_.data() + engine_->latencySamples(), right_.data() + engine_->latencySamples()};
+    const float* const sources[] = {channels == 1 ? mono_.data() : shifted[0], shifted[1]};
+    float peak = 0;
+    for (int ch = 0; ch < channels; ++ch)
+        for (int i = 0; i < kClipSamples; ++i) peak = std::max(peak, std::abs(sources[ch][i]));
+    if (peak > 1e-9f) sound.gain = (float) (std::pow(10.0, kPeakDb / 20) / (double) peak);
+    sound.audio.reserve((std::size_t) (channels * kClipSamples));
+    for (int ch = 0; ch < channels; ++ch)
+        for (int i = 0; i < kClipSamples; ++i) sound.audio.push_back((std::int16_t) std::lround((double) sources[ch][i] * (double) sound.gain * 32768.0));
+    return sound;
+}
+
+Sound ClipMaker::render(const Candidate& c, std::uint32_t noteSeed, int channels) {
+    const double level = play(c, noteSeed);
+    if (!std::isfinite(level)) throw std::runtime_error("motor sonlu olmayan ses uretti");
+    return written(level, channels);
+}
+
 Clip ClipMaker::make(std::uint64_t masterSeed, std::uint64_t index, Character character, int channels) {
     Clip clip{};
     auto& label = clip.label;
@@ -123,15 +143,9 @@ Clip ClipMaker::make(std::uint64_t masterSeed, std::uint64_t index, Character ch
         if (kParams[i].curve == Curve::choice) label.choices[choice++] = (std::int32_t) c.patch[i];
     }
 
-    const float* const shifted[] = {left_.data() + engine_->latencySamples(), right_.data() + engine_->latencySamples()};
-    const float* const sources[] = {channels == 1 ? mono_.data() : shifted[0], shifted[1]};
-    float peak = 0;
-    for (int ch = 0; ch < channels; ++ch)
-        for (int i = 0; i < kClipSamples; ++i) peak = std::max(peak, std::abs(sources[ch][i]));
-    label.gain = (float) (std::pow(10.0, kPeakDb / 20) / (double) peak);
-    clip.audio.reserve((std::size_t) (channels * kClipSamples));
-    for (int ch = 0; ch < channels; ++ch)
-        for (int i = 0; i < kClipSamples; ++i) clip.audio.push_back((std::int16_t) std::lround((double) sources[ch][i] * (double) label.gain * 32768.0));
+    auto sound = written(label.level, channels);
+    label.gain = sound.gain;
+    clip.audio = std::move(sound.audio);
     return clip;
 }
 

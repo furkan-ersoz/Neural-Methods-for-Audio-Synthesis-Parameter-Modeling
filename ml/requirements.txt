@@ -1,0 +1,8 @@
+numpy
+pyyaml
+matplotlib
+onnx
+onnxscript
+onnxruntime==1.26.0
+pytest
+librosa

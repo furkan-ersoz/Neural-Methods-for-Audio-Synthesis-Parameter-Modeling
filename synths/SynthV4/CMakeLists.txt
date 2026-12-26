@@ -67,6 +67,11 @@ add_executable(SynthV4DataGen DataGen/Main.cpp)
 target_compile_options(SynthV4DataGen PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror)
 target_link_libraries(SynthV4DataGen PRIVATE SynthV4DataGenLib)
 
+# ─── Patch listesini çalar (ml/ bununla ölçer) ───────────────────────────────
+add_executable(SynthV4Render Render/Main.cpp)
+target_compile_options(SynthV4Render PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror)
+target_link_libraries(SynthV4Render PRIVATE SynthV4DataGenLib)
+
 # ─── Testler ────────────────────────────────────────────────────────────────
 add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp Tests/PresetTests.cpp Tests/RandomTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)

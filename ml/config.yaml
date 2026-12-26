@@ -1,0 +1,31 @@
+# Komut satırında anahtar=değer ile değişir, ör. model=flow train=/veri/egitim batch=64
+model: flow              # regression | flow
+train: null              # veri seti klasörleri; hazır mel <set>-mel altında aranır
+val: null
+out: null                # bu çalışmanın klasörü
+limit: null              # eğitim setinin ilk N klibi
+channels: 1              # 1 | 2
+mel: cached              # cached: prepare_mel.py çıktısı | live: anında hesapla
+
+mel_settings: {sample_rate: 44100, n_fft: 2048, hop: 441, bands: 128, low: 30, high: 20000, floor_db: -60}
+
+encoder: {width: 384, depth: 4, heads: 6, patch: 16}
+decoder: {width: 256, depth: 4, heads: 4}
+
+seed: 0
+steps: 50000
+batch: 128
+lr: 3.0e-4
+warmup: 1000
+weight_decay: 0.01
+clip_norm: 1.0
+ema: 0.999
+drop_condition: 0.1      # flow: ses koşulunun düşürülme olasılığı
+val_every: 1000
+val_clips: 1000
+workers: 8
+bf16: true               # yalnızca CUDA'da
+compile: true            # yalnızca CUDA'da
+
+sample_steps: 32         # flow örneklemesi
+guidance: 2.0

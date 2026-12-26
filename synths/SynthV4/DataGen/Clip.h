@@ -52,15 +52,22 @@ struct Clip {
     std::vector<Reject> rejects;
 };
 
+struct Sound {
+    std::vector<std::int16_t> audio; // one channel after the other, peak at kPeakDb
+    float gain, level;               // as in the label
+};
+
 // One per thread. Nothing a clip leaves behind reaches the next one.
 class ClipMaker {
 public:
     ClipMaker();
     ~ClipMaker();
     Clip make(std::uint64_t masterSeed, std::uint64_t index, Character, int channels);
+    Sound render(const Candidate&, std::uint32_t noteSeed, int channels); // the same way a clip is played and written
 
 private:
     double play(const Candidate&, std::uint32_t noteSeed); // fills the buffers, returns the level
+    Sound written(double level, int channels) const;       // what the buffers hold, as it goes to disk
     Cause causeOf(Candidate, std::uint32_t noteSeed);
 
     std::unique_ptr<SynthEngine> engine_;
