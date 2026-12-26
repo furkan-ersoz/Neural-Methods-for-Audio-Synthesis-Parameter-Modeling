@@ -76,7 +76,6 @@ void Oscillator::start(int staggerTicks) noexcept {
     ticksToRebuild_ = staggerTicks;
     started_ = false;
     modulatorValid_ = false;
-    player_.fade = modulator_.fade = 1.0f; // the last note may have ended in the middle of a cross-fade
     cents_ = -1.0f;
     fmDepth_ = fmDepthTarget_ = 0.0f;
     offsetLeft_ = offsetRight_ = 0.0f;
@@ -132,6 +131,7 @@ void Oscillator::control(const OscSettings& s, CycleWorkspace& work, bool buildM
     if (key.warp != WarpA::off) key.harmonics = std::min(key.harmonics, 1.1f * key.audible);
     if (!started_) fmDepth_ = fmDepthTarget_;
 
+    if (!buildModulator) modulator_.fade = 1.0f; // only FM moves this cross-fade on; left unfinished it would block every rebuild
     const bool fading = started_ && (player_.fade < 1.0f || modulator_.fade < 1.0f);
     const bool waiting = started_ && ticksToRebuild_ > 0;
     if (waiting) --ticksToRebuild_;

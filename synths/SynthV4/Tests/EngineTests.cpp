@@ -159,3 +159,25 @@ TEST(Engine, aFinishedNoteLeavesNoTrace) {
         CHECK_MSG(got.left == wanted.left && got.right == wanted.right, std::to_string(stop));
     }
 }
+
+TEST(Engine, leavingFmKeepsOscillatorBMoving) {
+    int still = 0;
+    for (int at = 4410; at < 4810; at += 16) {
+        EngineRig rig;
+        setMovingB(rig, WarpA::fm);
+        rig.engine->reset();
+        rig.engine->setUiEnabled(true);
+        std::vector<float> l(8192), r(8192);
+        const auto waveB = [&](int samples) {
+            rig.engine->render(l.data(), r.data(), samples);
+            rig.engine->ui().fetch();
+            return rig.engine->ui().front().waveB;
+        };
+        rig.engine->midi(0x90, 60, 100);
+        waveB(at);
+        rig.set(ParamId::osc_a_warp_type, (float) (int) WarpA::off); // the key stays down
+        const auto before = waveB(4096);
+        still += waveB(3000) == before;
+    }
+    CHECK_EQ(still, 0);
+}

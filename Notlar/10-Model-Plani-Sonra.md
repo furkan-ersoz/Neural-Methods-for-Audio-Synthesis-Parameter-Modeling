@@ -2,9 +2,18 @@
 
 Şu an kapsam dışı. Motor dondurulup arayüz bittikten sonra ele alınacak.
 
-- İlk deneme: bütün parametreleri tek seferde tahmin eden tek model. Door ve frame modelleri yok.
-- **Girdi: ham dalga formu.** Spektrograma çevirmeden, öğrenilen 1D CNN katmanlarıyla özellik çıkarılır, üstüne transformer gelir. MERT'in kendisi kullanılmayacak, yalnızca bu yaklaşım. 44,1 kHz'de kendi verimizle eğitilir.
-- Karşılaştırma için aynı veriyle log-mel'li bir kontrol modeli.
+**Karar (26 Aralık 2026, Furkan onayladı):** Asıl aday flow matching. Kulak olarak log-mel ana aday, ham dalga CNN rakip. Door ve frame modelleri yok, bütün parametreler tek modelden çıkar.
+
+Deneme sırası:
+1. **Regresyon:** log-mel kodlayıcı, tek cevap. Hattı doğrular, karşılaştırma çizgisi olur.
+2. **Flow matching:** aynı kodlayıcı, üstünde parametreleri üreten akış modeli. Bir ses için 16 aday üretilir, motorda çalınır, hedefe en yakını seçilir.
+3. **Ham dalga kulağı:** kazananın üstünde, 44,1 kHz ham dalgadan öğrenen 1D CNN. Modelin kalanı aynı kalır. MERT'in kendisi kullanılmaz.
+4. **JDF'e genişletme:** gerçek kayıtlarda zayıf kalırsa, etiketsiz gerçek seslerle.
+
+Kaynaklar: flow matching (arXiv 2506.07199, kodu açık, sayfasında lisans yazmıyor: kopyalamadan kendimiz yazarız), JDF (2609.29320), Synth-JEPA (2609.31024).
+
+Öğrenme eğrisi: 10 bin, 30 bin, 100 bin ses, aynı test seti (ayrı seed). Hata düşmeye devam ederse eğitim sırasında anında üretime geçilir.
+
 - Veri: knob değerleri düzgün dağılımdan, notalar C1–C6, velocity sabit (yalnızca gürlüğü değiştiriyor), sabit 4 s klip, ara render yok. Başlangıç 100 bin ses.
 - **Sessiz patch'ler** (Furkan'ın kararı, 26 Aralık 2026; üretici: `synths/SynthV4/DataGen/`):
   - Üretici plugin'dekiyle aynı `draw(Character::dataGen, rng)` fonksiyonunu kullanır (`synths/SynthV4/Random/Characters.cpp`).
