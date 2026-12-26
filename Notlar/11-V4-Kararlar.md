@@ -105,9 +105,14 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Random ve DataGen'in seviyesi düzeltilmez | Dağılımları bozulmasın |
 | **DataGen geçici**: 03 ve 10'daki V4 veri kurallarıyla yazıldı | V4 veri üreticisi henüz yok; ayrıca konuşulacak. Modül açılma olasılıkları (B %50, noise %30, LFO %50, delay/reverb %30) benim tahminim |
 | DataGen'de tek LFO hep LFO 1, ikisi açıksa yavaş olan LFO 1; FM yokken A daha gür | Aynı sesin iki farklı etiketi olmasın |
+| DataGen'de amp attack en çok 3000 ms (knob'un tamamı 10 sn), dağılım knob üzerinde düz | Furkan'ın kararı. 4 sn'lik klipte daha yavaşı neredeyse duyulmaz |
+| Sıra: arka planda çek, dinle, yalnızca kabul edilene kay. 20 adayın hepsi sessizse eski patch kalır | Reddedilen patch'in hiçbir değeri knob'lara veya motora ulaşmaz. Önceden 20. aday sessiz de olsa döndürülüyordu |
 | V3'ün Random kodu ve profilleri kullanılmadı | V3'te kategorikler 6 basamakla sınırlıydı (G5) ve log iki kez uygulanıyordu (K3) |
 | Tanımlar tek dosyada, JUCE'siz: `Random/Characters.cpp` | Veri üretici de aynı kodu kullanacak |
-| Mavi hat artık "Model / Random"; üretilen değerler oradan akar, yaklaşık 1,3 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
+| Mavi hat artık "Knob values" (model, Random ve preset); üretilen değerler oradan akar, yaklaşık 1,3 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
+| Preset'ler de aynı şekilde kayar; mavi sinyal preset kutusundan çıkar. Kayma tek yerde: `Plugin/PatchGlide.cpp` | Furkan'ın isteği. Kod tek olunca Random ile preset aynı davranır |
+| Pencere kapalıyken preset hemen değişir; hızlı art arda tıklamada son preset geçerli | İzleyen yokken beklemenin anlamı yok |
+| Kablolarda ok yok, modüle girdiği ve çıktığı yerde küçük jak kutusu var; sinyal gelince jak yanar | Furkan'ın isteği |
 | Patch arka planda çekilip dinlenir | Arayüz thread'indeyken pencere 42–84 ms donuyordu |
 | Sinyal basınca hemen yola çıkar (4500 piksel/sn), ulaştığı modülün knob'ları 0,55 sn'de yerine kayar; toplam yaklaşık 1 sn | Furkan'ın isteği: hareket görülsün ama uzun sürmesin |
 | Kayan, gerçek parametrelerdir; çalan ses de onlarla birlikte geçer | Ekran ile ses aynı kalır. Önceki "ses hemen değişir" kararının yerine geçti |
@@ -119,6 +124,7 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 
 ## Doğrulanmayanlar
 - Random karakterlerinin tınısı kulakla dinlenmedi; bas, lead ve pad farkı ölçümle doğrulandı.
+- Gerçek pencere testinde (`Device.aNewPatchNeverBlocksTheWindow`, elle çalıştırılır) arada tek bir kare 16 ms sınırını aşıyor (18–24 ms). Yakalanan örnekte bizim işimiz 10,4 ms, kalanı sistemin bekletmesiydi. Sınır gevşetilmedi.
 - Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.
 - Standalone penceresinin açıldığı ve boyutu görüldü, ekran kaydı izni olmadığı için fotoğrafı çekilemedi. Görünüm, aynı arayüzün program içi görüntüsünden incelendi.
 - `SMARTSYNTH_BUILD_LEGACY=ON` yalnızca yapılandırıldı, V1–V3 derlenmedi.

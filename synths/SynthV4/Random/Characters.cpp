@@ -39,7 +39,7 @@ std::vector<Group> makeDataGen() {
             {0.5f, oscB},
             {0.3f, {whole(P::noise_color), {P::noise_level, S::knob, -40, -6}}},
             {1.0f, wholeRange(P::filter_type, P::filter_keytrack)},
-            {1.0f, wholeRange(P::env1_attack, P::env1_release)},
+            {1.0f, {{P::env1_attack, S::knob, 1, 3000}, whole(P::env1_decay), whole(P::env1_sustain), whole(P::env1_release)}}, // a slower one would hardly be heard in a 4 s clip
             {0.5f, {whole(P::env2_attack), whole(P::env2_decay), whole(P::env2_sustain), whole(P::env2_release), {P::env2_target, S::knob, 0, 0, targets}, whole(P::env2_amount)}},
             lfo(P::lfo1_rate, P::lfo1_shape, P::lfo1_amount, P::lfo1_target),
             lfo(P::lfo2_rate, P::lfo2_shape, P::lfo2_amount, P::lfo2_target),
@@ -255,14 +255,16 @@ double Randomiser::listen(const Patch& p, int note, double seconds) {
     return loudest(left, right, rate);
 }
 
-Patch Randomiser::make(Character c, Rng& rng) {
-    constexpr double silent = -45, wanted = -20; // the factory presets lie around -20 LUFS
+std::optional<Patch> Randomiser::make(Character c, Rng& rng, double silent) {
+    constexpr double wanted = -20; // the factory presets lie around -20 LUFS
     const int note = kCharacters[(int) c].note;
     Patch p{};
-    for (int tries = 0; tries < 20; ++tries) {
+    bool heard = false;
+    for (int tries = 0; tries < 20 && !heard; ++tries) {
         p = draw(c, rng);
-        if (loudness(p, note) > silent) break;
+        heard = loudness(p, note) > silent;
     }
+    if (!heard) return std::nullopt;
     if (c == Character::random || c == Character::dataGen) return p; // their distribution must stay as it is
     constexpr double held = 3; // slow modulation and the reverb need time to show their full level
     double now = listen(p, note, held);

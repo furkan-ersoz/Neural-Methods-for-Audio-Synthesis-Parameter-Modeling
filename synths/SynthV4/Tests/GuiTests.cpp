@@ -38,6 +38,7 @@ struct Rig {
             editor->refresh(now += 512 / 44100.0);
         }
     }
+    void settle() { for (int i = 0; i < 200 && plugin.glide().busy(); ++i) editor->refresh(now += 1.0 / 60); } // until the knobs have arrived
     void pump(int ms) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ms / 1000.0, false); }
 };
 
@@ -128,7 +129,7 @@ TEST(Gui, everythingFitsAtEverySize) {
         }
     });
     std::vector<juce::Component*> modules;
-    for (auto* c : content.getChildren()) if (c != &rig.editor->flow()) modules.push_back(c);
+    for (auto* c : content.getChildren()) if (c != &rig.editor->flow() && c != &rig.editor->jacks()) modules.push_back(c);
     for (size_t i = 0; i < modules.size(); ++i)
         for (size_t k = i + 1; k < modules.size(); ++k) CHECK(!modules[i]->getBounds().intersects(modules[k]->getBounds()));
     for (const auto& p : kParams) // longest texts at the ends of each range
@@ -228,19 +229,19 @@ TEST(Gui, randomModuleFillsTheKnobs) {
     CHECK_EQ(menu->getNumItems(), kNumCharacters);
     rig.set(ParamId::master_volume, -20);
     rig.run(4);
-    CHECK_EQ(rig.editor->flow().randomLevel(), 0.0f);
+    CHECK_EQ(rig.editor->flow().glideLevel(PatchGlide::Source::random), 0.0f);
     for (int c = 0; c < kNumCharacters; ++c) {
         menu->setSelectedItemIndex(c, juce::sendNotificationSync);
         CHECK(rig.plugin.random().character() == (Character) c);
         PresetManager::Values before{};
         for (size_t i = 0; i < before.size(); ++i) before[i] = rig.plugin.value((ParamId) i);
         roll->onClick();
-        CHECK(rig.plugin.random().busy());
+        CHECK(rig.plugin.glide().busy());
         for (size_t i = 0; i < before.size(); ++i) CHECK_MSG(rig.plugin.value((ParamId) i) == before[i], "nothing may jump on the press");
         rig.run(1);
-        CHECK_EQ(rig.editor->flow().randomLevel(), 1.0f); // the signal leaves at once
-        for (int i = 0; i < 400 && rig.plugin.random().drawing(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
-        CHECK(!rig.plugin.random().drawing());
+        CHECK_EQ(rig.editor->flow().glideLevel(PatchGlide::Source::random), 1.0f); // the signal leaves at once
+        for (int i = 0; i < 400 && rig.plugin.glide().waiting(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
+        CHECK(!rig.plugin.glide().waiting());
         const auto shot = [&](const char* when) { if (c == (int) Character::pad) save(*rig.editor, (juce::String("random_") + when).toRawUTF8()); };
         // Every knob travels: over many frames, in one direction, without a leap.
         std::array<float, kNumPatchParams> last{}, step{}, from{};
@@ -248,7 +249,7 @@ TEST(Gui, randomModuleFillsTheKnobs) {
         const auto norm = [&](size_t i) { return rig.plugin.parameter((ParamId) i).getValue(); };
         for (size_t i = 0; i < last.size(); ++i) from[i] = last[i] = norm(i);
         int n = 0;
-        for (; n < 200 && rig.plugin.random().busy(); ++n) {
+        for (; n < 200 && rig.plugin.glide().busy(); ++n) {
             rig.editor->refresh(rig.now += 1.0 / 60);
             if (n == 8) shot("travelling");
             if (n == 30) shot("gliding");
@@ -274,7 +275,7 @@ TEST(Gui, randomModuleFillsTheKnobs) {
         rig.run(30);
         save(*rig.editor, (juce::String("random_") + kCharacters[c].id).toRawUTF8());
         rig.run(140, {juce::MidiMessage::allSoundOff(1)});
-        CHECK_EQ(rig.editor->flow().randomLevel(), 0.0f);
+        CHECK_EQ(rig.editor->flow().glideLevel(PatchGlide::Source::random), 0.0f);
     }
     CHECK_NEAR(rig.plugin.value(ParamId::master_volume), -20, 0.01); // play controls stay
 
@@ -319,21 +320,152 @@ TEST(Device, clickingAKeyPlaysIt) {
 }
 
 // How long the interface thread is busy without a break while the Random module works, in a real window.
+TEST(Gui, presetsGlideAsWell) {
+    Rig rig;
+    using G = PatchGlide::Source;
+    auto& presets = rig.plugin.presets();
+    auto& flow = rig.editor->flow();
+    rig.run(2);
+    const auto norm = [&](ParamId id) { return rig.plugin.parameter(id).getValue(); };
+    const float before = norm(ParamId::filter_cutoff), goal = ParamCodec::toNorm(ParamId::filter_cutoff, 900);
+    presets.step(1); // Sub Round
+    CHECK(presets.currentName() == "Sub Round");
+    CHECK_EQ(norm(ParamId::filter_cutoff), before); // nothing jumps on the press
+    int frames = 0, moving = 0;
+    float last = before, largest = 0;
+    for (; frames < 200 && rig.plugin.glide().busy(); ++frames) {
+        rig.editor->refresh(rig.now += 1.0 / 60);
+        if (frames == 0) {
+            CHECK_EQ(flow.glideLevel(G::preset), 1.0f); // the preset's cable, not the Random module's and not the model's
+            CHECK_EQ(flow.glideLevel(G::random), 0.0f);
+            CHECK_EQ(flow.neuralLevel(), 0.0f);
+        }
+        if (frames == 10) save(*rig.editor, "preset_travelling");
+        const float now = norm(ParamId::filter_cutoff);
+        CHECK(now <= last + 1e-6f); // from 20 kHz down, without turning back
+        largest = std::max(largest, last - now);
+        moving += now < last;
+        last = now;
+    }
+    CHECK_MSG(frames > 40 && frames < 80, std::to_string(frames));
+    CHECK(moving >= 25 && largest < 0.08f * (before - goal));
+    CHECK_NEAR(last, goal, 1e-4);
+    CHECK(!presets.modified());
+
+    for (int i = 0; i < 5; ++i) { presets.step(1); for (int k = 0; k < 6; ++k) rig.editor->refresh(rig.now += 1.0 / 60); } // fast clicks: the last one counts
+    rig.settle();
+    CHECK_EQ(presets.current(), 5);
+    CHECK(!presets.modified());
+
+    presets.load(0); // saving on the way saves the whole preset
+    for (int k = 0; k < 20; ++k) rig.editor->refresh(rig.now += 1.0 / 60);
+    CHECK(rig.plugin.glide().busy());
+    CHECK(presets.save("Copy").wasOk());
+    CHECK_NEAR(rig.plugin.value(ParamId::filter_cutoff), 900, 1);
+
+    rig.editor = nullptr; // nobody watches: at once
+    presets.load(2);
+    CHECK(!rig.plugin.glide().busy() && !presets.modified());
+    CHECK_NEAR(rig.plugin.value(ParamId::filter_cutoff), 260, 1);
+}
+
+TEST(Gui, everyCableEndsInAJack) {
+    Rig rig;
+    // Amber: 3 sources, filter in and out, amp in and out, delay in and out, reverb in and out, output. Blue: 10 modules,
+    // the preset menu, Random, and the target sound's two.
+    CHECK_EQ(rig.editor->flow().numJacks(), 12 + 14);
+}
+
+TEST(Gui, rejectedPatchesNeverReachTheKnobsOrTheEngine) {
+    struct Writes final : juce::AudioProcessorParameter::Listener { // every value anything sets, not only what a frame shows
+        std::array<std::vector<float>, kNumParams> all;
+        void parameterValueChanged(int i, float v) override { all[(size_t) i].push_back(v); }
+        void parameterGestureChanged(int, bool) override {}
+        bool empty() const { return std::all_of(all.begin(), all.end(), [](const auto& v) { return v.empty(); }); }
+    };
+    Randomiser judge;
+    struct Case { Character character; double silent; }; // the last three are hardly ever silent, so there the test asks for more
+    for (const auto [c, silent] : {Case{Character::random, Randomiser::kSilent}, {Character::dataGen, Randomiser::kSilent}, {Character::bass, -20}, {Character::lead, -20}, {Character::pad, -20}}) {
+        const int note = kCharacters[(int) c].note;
+        const char* name = kCharacters[(int) c].id;
+        std::uint64_t seed = 0;
+        int rejected = 0;
+        Patch accepted{};
+        for (; seed < 400 && rejected == 0; ++seed) { // a press whose first candidate is rejected
+            Rng rng(seed);
+            accepted = draw(c, rng);
+            if (judge.loudness(accepted, note) > silent) continue;
+            do { accepted = draw(c, rng); ++rejected; } while (rejected < 19 && judge.loudness(accepted, note) <= silent);
+            if (judge.loudness(accepted, note) <= silent) rejected = 0;
+        }
+        CHECK_MSG(rejected > 0, name);
+        --seed;
+
+        const auto rigs = std::make_unique<std::array<Rig, 2>>(); // too large for the stack
+        Rig &rig = (*rigs)[0], &untouched = (*rigs)[1];
+        rig.plugin.random().setCharacter(c);
+        for (auto* r : {&rig, &untouched}) r->run(20, {juce::MidiMessage::noteOn(1, 57, (juce::uint8) 100)});
+        Writes writes;
+        std::array<float, kNumParams> start{};
+        for (const auto& p : kParams) {
+            start[(size_t) p.param] = rig.plugin.parameter(p.param).getValue();
+            rig.plugin.parameter(p.param).addListener(&writes);
+        }
+        const auto wait = [&] {
+            int blocks = 0;
+            for (; blocks < 2000 && rig.plugin.glide().waiting(); ++blocks) { // while candidates are drawn and rejected
+                for (auto* r : {&rig, &untouched}) r->run(1);
+                bool same = true;
+                for (int ch = 0; ch < 2; ++ch) same &= std::equal(rig.audio.getReadPointer(ch), rig.audio.getReadPointer(ch) + 512, untouched.audio.getReadPointer(ch));
+                CHECK_MSG(same && rig.audio.getMagnitude(0, 512) > 1e-3f, name); // the engine plays the old patch, to the bit
+                CHECK_MSG(writes.empty(), name);
+                rig.pump(1);
+            }
+            CHECK_MSG(blocks > 0 && !rig.plugin.glide().waiting(), name);
+        };
+
+        const auto before = rig.plugin.presets().currentName();
+        rig.plugin.random().roll(seed, 100); // every candidate rejected: the old patch stays and the cable goes dark
+        wait();
+        rig.run(200);
+        CHECK_MSG(writes.empty() && !rig.plugin.glide().busy() && rig.plugin.presets().currentName() == before, name);
+        CHECK_EQ(rig.editor->flow().glideLevel(PatchGlide::Source::random), 0.0f);
+        untouched.run(200);
+
+        rig.plugin.random().roll(seed, silent);
+        wait();
+        rig.settle();
+        for (const auto& p : kParams) {
+            const auto i = (size_t) p.param;
+            const float goal = rig.plugin.parameter(p.param).getValue();
+            const bool level = p.param == ParamId::osc_a_level || p.param == ParamId::osc_b_level || p.param == ParamId::noise_level;
+            if ((int) i >= kNumPatchParams) CHECK_MSG(writes.all[i].empty(), p.id);
+            else if (!level || c == Character::random || c == Character::dataGen) CHECK_MSG(std::abs(goal - ParamCodec::toNorm(p.param, accepted[i])) < 1e-4f, std::string(name) + " " + p.id);
+            float last = start[i];
+            for (float v : writes.all[i]) { // straight from the old value to the accepted one
+                CHECK_MSG(p.curve == Curve::choice ? v == goal : (v - last) * (goal - last) >= -1e-9f && std::abs(goal - v) <= std::abs(goal - last) + 1e-5f, std::string(name) + " " + p.id);
+                last = v;
+            }
+            rig.plugin.parameter(p.param).removeListener(&writes);
+        }
+    }
+}
+
 TEST(Gui, randomGlideGivesWay) {
     Rig rig;
     auto& random = rig.plugin.random();
+    auto& glide = rig.plugin.glide();
     random.setCharacter(Character::random);
     const auto start = [&] {
         random.roll();
-        for (int i = 0; i < 400 && random.drawing(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
+        for (int i = 0; i < 400 && glide.waiting(); ++i) { rig.pump(5); rig.editor->refresh(rig.now += 0.005); }
         for (int i = 0; i < 36; ++i) rig.editor->refresh(rig.now += 1.0 / 60);
-        CHECK(random.busy());
+        CHECK(glide.busy());
     };
-    const auto settle = [&] { for (int i = 0; i < 120; ++i) rig.editor->refresh(rig.now += 1.0 / 60); CHECK(!random.busy()); };
+    const auto settle = [&] { for (int i = 0; i < 120; ++i) rig.editor->refresh(rig.now += 1.0 / 60); CHECK(!glide.busy()); };
 
     start(); // a preset chosen on the way wins completely
     rig.plugin.presets().load(3);
-    CHECK(!random.busy());
     settle();
     CHECK(rig.plugin.presets().currentName() == "FM Growl" && !rig.plugin.presets().modified());
 
@@ -351,37 +483,55 @@ TEST(Gui, randomGlideGivesWay) {
     for (int i = 0; i < kNumPatchParams; ++i) CHECK_MSG(std::abs(other->parameter((ParamId) i).getValue() - rig.plugin.parameter((ParamId) i).getValue()) < 1e-4f, kParams[i].id);
     CHECK(!other->presets().modified());
 
-    start(); // pressing again on the way starts from where the knobs are
-    start();
+    start(); // pressing again on the way starts from where the knobs are, and nothing jumps while the next patch is drawn
+    std::array<float, kNumPatchParams> last{};
+    for (size_t i = 0; i < last.size(); ++i) last[i] = rig.plugin.parameter((ParamId) i).getValue();
+    random.roll();
+    float largest = 0;
+    for (int n = 0; n < 400 && glide.busy(); ++n) {
+        rig.pump(2);
+        rig.editor->refresh(rig.now += 1.0 / 60);
+        for (size_t i = 0; i < last.size(); ++i) {
+            const float now = rig.plugin.parameter((ParamId) i).getValue();
+            if (kParams[i].curve != Curve::choice) largest = std::max(largest, std::abs(now - last[i]));
+            last[i] = now;
+        }
+    }
+    CHECK_MSG(largest < 0.08f, std::to_string(largest)); // of the knob's whole way, in one frame
     settle();
     CHECK(!rig.plugin.presets().modified());
 
     random.roll(); // closed window: the patch still arrives
     rig.editor = nullptr;
-    for (int i = 0; i < 100 && random.busy(); ++i) rig.pump(20);
-    CHECK(!random.busy() && !rig.plugin.presets().modified());
+    for (int i = 0; i < 100 && glide.busy(); ++i) rig.pump(20);
+    CHECK(!glide.busy() && !rig.plugin.presets().modified());
 }
 
-TEST(Device, randomiseNeverBlocksTheWindow) {
+TEST(Device, aNewPatchNeverBlocksTheWindow) {
     Rig rig;
     rig.editor->setVisible(true);
     rig.editor->addToDesktop(juce::ComponentPeer::windowIsTemporary);
     rig.pump(500);
-    struct Busy { double since = 0; std::vector<double> stretches; } busy;
+    // The thread's own processor time tells work of ours from waiting for the system.
+    struct Busy { double since = 0, cpuSince = 0, longest = 0, itsCpu = 0, itsTime = 0; std::vector<double> stretches; static double cpu() { return (double) clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) * 1e-6; } } busy;
     CFRunLoopObserverContext context{0, &busy, nullptr, nullptr, nullptr};
     const auto observer = CFRunLoopObserverCreate(nullptr, kCFRunLoopEntry | kCFRunLoopAfterWaiting | kCFRunLoopBeforeWaiting | kCFRunLoopExit, true, 1 << 30, []( // last in line: macOS paints from such an observer too
         CFRunLoopObserverRef, CFRunLoopActivity what, void* info) {
         auto& b = *static_cast<Busy*>(info);
         const double now = juce::Time::getMillisecondCounterHiRes();
-        if (what == kCFRunLoopEntry || what == kCFRunLoopAfterWaiting) b.since = now;
-        else b.stretches.push_back(now - b.since);
+        if (what == kCFRunLoopEntry || what == kCFRunLoopAfterWaiting) { b.since = now; b.cpuSince = Busy::cpu(); }
+        else {
+            b.stretches.push_back(now - b.since);
+            if (now - b.since > b.longest) { b.longest = now - b.since; b.itsCpu = Busy::cpu() - b.cpuSince; b.itsTime = now; }
+        }
     }, &context);
     CFRunLoopAddObserver(CFRunLoopGetCurrent(), observer, kCFRunLoopCommonModes);
     auto* roll = dynamic_cast<juce::Button*>(findId(*rig.editor, "random_roll"));
-    for (int round = 0; round < kNumCharacters + 2; ++round) {
-        const int c = round % kNumCharacters;
-        if (round == kNumCharacters) rig.editor->setSize(1736, 1064); // 1.4 times the design
-        rig.plugin.random().setCharacter((Character) c);
+    struct Round { int character, width; }; // no character: the next preset
+    for (const auto [c, width] : std::initializer_list<Round>{{0, 1240}, {1, 1240}, {2, 1240}, {3, 1240}, {4, 1240}, {-1, 1240}, {-1, 1240}, {0, 1736}, {1, 1736}, {-1, 1736}}) {
+        if (width != rig.editor->getWidth()) rig.editor->setSize(width, 1064); // 1.4 times the design
+        if (c >= 0) rig.plugin.random().setCharacter((Character) c);
+        const char* name = c >= 0 ? kCharacters[c].id : "preset";
         std::atomic<bool> stop{false}; // three held notes, so that every screen and meter moves as well
         std::thread audio([&] {
             juce::MidiBuffer midi;
@@ -392,7 +542,9 @@ TEST(Device, randomiseNeverBlocksTheWindow) {
         });
         rig.pump(400); // the first moving picture of a new window makes macOS prepare the graphics card, for about 40 ms
         busy.stretches.clear();
-        juce::MessageManager::callAsync([roll] { roll->onClick(); });
+        busy.longest = 0;
+        const double pressed = juce::Time::getMillisecondCounterHiRes();
+        juce::MessageManager::callAsync([&, preset = c < 0] { if (preset) rig.plugin.presets().step(1); else roll->onClick(); });
         std::vector<double> frames;
         {
             const juce::VBlankAttachment screen(rig.editor.get(), [&] { frames.push_back(juce::Time::getMillisecondCounterHiRes()); });
@@ -405,9 +557,9 @@ TEST(Device, randomiseNeverBlocksTheWindow) {
         auto& s = busy.stretches;
         std::sort(s.begin(), s.end());
         const auto over = [&](double limit) { return (int) std::count_if(s.begin(), s.end(), [limit](double ms) { return ms > limit; }); };
-        std::printf("  %-8s %4d px: en uzun mesgul %.1f ms, 4 ms ustu %d kez; %d kare, en uzun ara %.0f ms\n", kCharacters[c].id, rig.editor->getWidth(), s.back(), over(4), (int) frames.size(), gap);
-        CHECK_MSG(frames.size() > 80 && gap < 40, kCharacters[c].id); // 60 per second
-        CHECK_MSG(s.back() < 16, kCharacters[c].id);
+        std::printf("  %-8s %4d px: en uzun mesgul %.1f ms (islemci %.1f, basistan %.0f ms sonra), 4 ms ustu %d kez; %d kare, en uzun ara %.0f ms\n", name, rig.editor->getWidth(), s.back(), busy.itsCpu, busy.itsTime - pressed, over(4), (int) frames.size(), gap);
+        CHECK_MSG(frames.size() > 80 && gap < 40, name); // 60 per second
+        CHECK_MSG(s.back() < 16, name);
     }
     CFRunLoopObserverInvalidate(observer);
     CFRelease(observer);
@@ -421,11 +573,13 @@ TEST(Gui, presetsLoadStepSaveAndSurviveTheHost) {
     rig.set(ParamId::master_volume, -20);
     presets.step(1);
     CHECK_EQ(presets.current(), 0);
+    rig.settle();
     CHECK(presets.currentName() == "Sub Round" && !presets.modified());
     CHECK_NEAR(rig.plugin.value(ParamId::master_volume), -20, 0.01); // play controls stay
     CHECK_NEAR(rig.plugin.value(ParamId::filter_cutoff), 900, 1);
     presets.step(-1);
     CHECK_EQ(presets.current(), 29);
+    rig.settle();
 
     rig.set(ParamId::filter_cutoff, 1234);
     rig.set(ParamId::osc_a_warp_type, (float) WarpA::fm);
@@ -439,8 +593,10 @@ TEST(Gui, presetsLoadStepSaveAndSurviveTheHost) {
     juce::MemoryBlock state;
     rig.plugin.getStateInformation(state);
     presets.loadInit();
+    rig.settle();
     CHECK_NEAR(rig.plugin.value(ParamId::filter_cutoff), 20000, 1);
     CHECK(presets.load(30));
+    rig.settle();
     CHECK_NEAR(rig.plugin.value(ParamId::filter_cutoff), 1234, 0.5);
     CHECK_EQ((int) rig.plugin.value(ParamId::osc_a_warp_type), (int) WarpA::fm);
 
@@ -458,6 +614,7 @@ TEST(Gui, everyFactoryPresetReachesTheParameters) {
     Rig rig;
     for (int i = 0; i < 30; ++i) {
         CHECK(rig.plugin.presets().load(i));
+        rig.settle();
         for (int k = 0; k < kNumPatchParams; ++k) {
             const auto& p = kParams[k];
             CHECK_MSG(rig.plugin.value(p.param) >= p.min - 1e-3f && rig.plugin.value(p.param) <= p.max + 1e-3f, p.id);
@@ -526,6 +683,7 @@ TEST(Gui, savesPictures) {
     rig.run(1);
     save(*rig.editor, "init");
     rig.plugin.presets().load(11);
+    rig.settle();
     rig.run(60, {juce::MidiMessage::noteOn(1, 57, (juce::uint8) 110), juce::MidiMessage::noteOn(1, 60, (juce::uint8) 110), juce::MidiMessage::noteOn(1, 64, (juce::uint8) 110)});
     save(*rig.editor, "pad");
     rig.editor->setSize(930, 570);

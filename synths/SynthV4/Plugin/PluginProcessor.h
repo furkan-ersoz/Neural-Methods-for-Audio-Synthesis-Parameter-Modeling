@@ -17,6 +17,7 @@ public:
     juce::AudioProcessorValueTreeState& state() { return state_; }
     juce::RangedAudioParameter& parameter(ParamId id) { return *state_.getParameter(info(id).id); }
     float value(ParamId id) const { return values_[(size_t) id]->load(std::memory_order_relaxed); }
+    PatchGlide& glide() { return glide_; }
     PresetManager& presets() { return presets_; }
     RandomPatch& random() { return random_; }
     NeuralFlow& neuralFlow() { return neuralFlow_; }
@@ -54,8 +55,9 @@ public:
 private:
     juce::AudioProcessorValueTreeState state_;
     std::array<std::atomic<float>*, kNumParams> values_{};
+    PatchGlide glide_{state_};
     PresetManager presets_;
-    RandomPatch random_{state_, presets_};
+    RandomPatch random_{state_, glide_, presets_};
     NeuralFlow neuralFlow_;
     TargetSound target_;
     juce::AbstractFifo uiNotes_{256};

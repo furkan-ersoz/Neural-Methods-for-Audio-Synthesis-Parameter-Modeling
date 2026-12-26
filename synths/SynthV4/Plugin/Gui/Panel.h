@@ -11,7 +11,7 @@ class Panel final : public juce::Component {
 public:
     Panel(PluginProcessor&, const juce::String& title, juce::Colour, std::vector<ParamId> choices, std::vector<KnobSpec> knobs, std::unique_ptr<Display>);
 
-    void update(const Frame&, const NeuralFlow&, const RandomPatch&);
+    void update(const Frame&, const NeuralFlow&, const PatchGlide&);
     Knob* knob(ParamId);
 
     void paint(juce::Graphics&) override;

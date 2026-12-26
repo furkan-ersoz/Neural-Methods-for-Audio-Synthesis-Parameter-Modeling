@@ -363,7 +363,7 @@ void renderCharacters(const std::filesystem::path& folder) {
         const double seconds = bass ? 2.4 : lead ? 3.5 : 5.0;
         for (int i = 0; i < 8; ++i) {
             EngineRig rig;
-            const auto p = randomiser.make((Character) c, rng);
+            const auto p = randomiser.make((Character) c, rng).value();
             for (size_t k = 0; k < p.size(); ++k) rig.set((ParamId) k, p[k]);
             std::vector<MidiEvent> e;
             const int n = kCharacters[c].note;

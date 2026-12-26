@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -50,12 +51,13 @@ using Patch = std::array<float, kNumPatchParams>; // real units
 Patch draw(Character, Rng&);
 
 // Draws until the patch can be heard. Bass, Lead and Pad are also brought to the loudness of the factory presets by moving
-// their source levels together. Allocates and takes up to about a tenth of a second: not for the audio thread.
+// their source levels together. Nothing comes back if every try was too quiet: a rejected patch never leaves. Allocates and takes up to about a tenth of a second: not for the audio thread.
 class Randomiser {
 public:
     Randomiser();
     ~Randomiser();
-    Patch make(Character, Rng&);
+    static constexpr double kSilent = -45; // LUFS
+    std::optional<Patch> make(Character, Rng&, double silent = kSilent);
     double loudness(const Patch&, int note); // LUFS of a short note without effects and without a slow attack
 
 private:

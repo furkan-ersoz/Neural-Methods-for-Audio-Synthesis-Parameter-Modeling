@@ -20,6 +20,7 @@ public:
     void resized() override;
 
     FlowLayer& flow() { return flow_; }
+    JackLayer& jacks() { return jacks_; }
     juce::Component& content() { return content_; }
 
 private:
@@ -43,6 +44,7 @@ private:
     juce::Component content_;
     Header header_{*this};
     FlowLayer flow_;
+    JackLayer jacks_{flow_};
     Panel oscA_, oscB_, noise_, filter_, lfo1_, lfo2_, env2_, env1_, delay_, reverb_, output_;
     TargetPanel target_;
     RandomPanel random_;

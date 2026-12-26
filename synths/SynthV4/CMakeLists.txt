@@ -67,6 +67,7 @@ juce_add_plugin(SynthV4Plugin
         COPY_PLUGIN_AFTER_BUILD TRUE)
 target_sources(SynthV4Plugin PRIVATE
         Plugin/PluginProcessor.cpp
+        Plugin/PatchGlide.cpp
         Plugin/PresetManager.cpp
         Plugin/RandomPatch.cpp
         Plugin/TargetSound.cpp

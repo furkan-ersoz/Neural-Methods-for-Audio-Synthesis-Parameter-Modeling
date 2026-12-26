@@ -8,7 +8,7 @@ constexpr const char* kExtension = ".ssv4preset";
 constexpr const char* kUserCategory = "User";
 }
 
-PresetManager::PresetManager(juce::AudioProcessorValueTreeState& state, juce::File folder) : state_(state), folder_(std::move(folder)) { rescan(); }
+PresetManager::PresetManager(juce::AudioProcessorValueTreeState& state, PatchGlide& glide, juce::File folder) : state_(state), glide_(glide), folder_(std::move(folder)) { rescan(); }
 
 juce::File PresetManager::defaultFolder() {
 #if JUCE_MAC
@@ -42,16 +42,8 @@ PresetManager::Values PresetManager::read() const {
 }
 
 void PresetManager::apply(const Values& values) {
-    if (beforeChange) beforeChange();
-    for (int i = 0; i < kNumPatchParams; ++i) {
-        auto* p = state_.getParameter(kParams[i].id);
-        const float norm = p->convertTo0to1(values[(size_t) i]);
-        if (std::abs(norm - p->getValue()) < 1e-7f) continue;
-        p->beginChangeGesture();
-        p->setValueNotifyingHost(norm);
-        p->endChangeGesture();
-    }
-    loaded_ = read();
+    loaded_ = values;
+    glide_.go(glide_.depart(PatchGlide::Source::preset), values);
 }
 
 void PresetManager::setCurrent(int index, const juce::String& name) {
@@ -104,6 +96,7 @@ void PresetManager::step(int direction) {
 }
 
 juce::Result PresetManager::save(const juce::String& wanted) {
+    glide_.finish(); // never half of a patch
     const auto name = juce::File::createLegalFileName(wanted).trim();
     if (name.isEmpty()) return juce::Result::fail("Type a name first.");
     for (const auto& e : entries_)

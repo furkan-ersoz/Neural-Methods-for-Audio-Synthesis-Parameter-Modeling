@@ -15,10 +15,10 @@ Knob* Panel::knob(ParamId id) {
     return nullptr;
 }
 
-void Panel::update(const Frame& frame, const NeuralFlow& flow, const RandomPatch& random) {
+void Panel::update(const Frame& frame, const NeuralFlow& flow, const PatchGlide& glide) {
     display_->update(frame);
     for (auto& [id, k] : knobs_) {
-        const float arriving = std::round(8 * random.arriving(id)) / 8;
+        const float arriving = std::round(8 * glide.arriving(id)) / 8;
         k->setNeural(std::max(flow.confidence(id), arriving > 0 ? arriving : -1.0f));
     }
 }

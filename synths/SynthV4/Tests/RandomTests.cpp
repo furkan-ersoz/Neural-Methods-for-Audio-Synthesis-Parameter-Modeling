@@ -57,7 +57,7 @@ TEST(Random, sameSeedSamePatch) {
         Randomiser one, two;
         two.make(Character::pad, other); // what came before must not matter
         const auto x = one.make((Character) c, a), y = two.make((Character) c, b);
-        CHECK(x == y);
+        CHECK(x.has_value() && x == y);
         CHECK(one.make((Character) c, a) != x);
     }
 }
@@ -127,6 +127,29 @@ TEST(Random, dataGenLabelsAreUnambiguous) {
     CHECK_NEAR(lfos[1] / 10000.0, 0.5, 0.03);
 }
 
+TEST(Random, dataGenAttackIsEvenUpToThreeSeconds) {
+    constexpr int draws = 20000;
+    std::array<int, 10> tenth{};
+    const float end = ParamCodec::toNorm(ParamId::env1_attack, 3000);
+    float longest = 0;
+    Rng rng(6);
+    for (int i = 0; i < draws; ++i) {
+        const float v = at(draw(Character::dataGen, rng), ParamId::env1_attack);
+        longest = std::max(longest, v);
+        ++tenth[(size_t) std::min(9.0f, 10 * ParamCodec::toNorm(ParamId::env1_attack, v) / end)];
+    }
+    CHECK(longest <= 3000 && longest > 2900);
+    for (int n : tenth) CHECK_MSG(std::abs(n - draws / 10.0) < 5 * std::sqrt(draws / 10.0), std::to_string(n));
+}
+
+TEST(Random, aRejectedPatchIsNeverReturned) {
+    Randomiser randomiser;
+    for (int c = 0; c < kNumCharacters; ++c) {
+        Rng rng(1);
+        CHECK(!randomiser.make((Character) c, rng, 100).has_value()); // nothing is that loud
+    }
+}
+
 TEST(Random, everyPatchIsHeardAndCharactersAreEquallyLoud) {
     Randomiser randomiser;
     for (int c = 0; c < kNumCharacters; ++c) {
@@ -136,7 +159,7 @@ TEST(Random, everyPatchIsHeardAndCharactersAreEquallyLoud) {
         double slowest = 0, total = 0, highest = 0;
         for (int i = 0; i < 40; ++i) {
             const auto start = std::chrono::steady_clock::now();
-            const auto p = randomiser.make((Character) c, rng);
+            const auto p = randomiser.make((Character) c, rng).value();
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             total += ms;
             slowest = std::max(slowest, ms);
@@ -163,7 +186,7 @@ TEST(Random, charactersSoundLikeTheirNames) {
         Rng rng(21);
         std::vector<double> lows, starts, ends;
         for (int i = 0; i < 40; ++i) {
-            const auto x = play(randomiser.make(c, rng), {kCharacters[(int) c].note}, 2.0, 4.0).left;
+            const auto x = play(randomiser.make(c, rng).value(), {kCharacters[(int) c].note}, 2.0, 4.0).left;
             const auto rms = [&](double from, double to) { double e = 0; for (auto k = (size_t) (from * 44100); k < (size_t) (to * 44100); ++k) e += x[k] * x[k]; return std::sqrt(e / ((to - from) * 44100)); };
             double top = 0;
             for (double t = 0; t < 1.9; t += 0.1) top = std::max(top, rms(t, t + 0.1));

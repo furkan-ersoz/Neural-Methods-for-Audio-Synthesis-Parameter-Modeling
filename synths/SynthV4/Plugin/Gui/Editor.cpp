@@ -39,9 +39,11 @@ Editor::Editor(PluginProcessor& p)
     content_.addAndMakeVisible(flow_); // first, so that the modules cover it
     for (juce::Component* c : std::initializer_list<juce::Component*>{&header_, &oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &target_, &random_, &delay_, &reverb_, &output_, &keyboard_})
         content_.addAndMakeVisible(c);
+    content_.addAndMakeVisible(jacks_);
     layOut();
 
     processor_.setUiEnabled(true);
+    processor_.glide().setAnimated(true);
     refresh(0);
 
     setResizable(true, true);
@@ -54,6 +56,7 @@ Editor::Editor(PluginProcessor& p)
 }
 
 Editor::~Editor() {
+    processor_.glide().setAnimated(false);
     processor_.setUiEnabled(false);
     setLookAndFeel(nullptr);
 }
@@ -63,6 +66,7 @@ void Editor::layOut() {
     constexpr int y1 = 60, h1 = 214, y2 = y1 + h1 + 24, h2 = 172, y3 = y2 + h2 + 24, h3 = 172, yk = y3 + h3 + 16;
     header_.setBounds(0, 0, kWidth, 46);
     flow_.setBounds(0, 0, kWidth, kHeight);
+    jacks_.setBounds(0, 0, kWidth, kHeight);
     const int xr = x + w - right;
     oscA_.setBounds(x, y1, wide, h1);
     oscB_.setBounds(x + wide + gap, y1, wide, h1);
@@ -100,16 +104,22 @@ void Editor::layOut() {
     const auto range = [](P first, P last) { std::vector<P> v; for (int i = (int) first; i <= (int) last; ++i) v.push_back((P) i); return v; };
     std::vector<F::Branch> branches;
     const float fromTarget = f(target_.getBounds().getCentreX()), fromRandom = f(random_.getBounds().getCentreX()), floor = f(target_.getBottom()) - 1;
-    const auto along = [&](juce::Component& c, float bus, std::vector<P> ids) {
+    const float fromPreset = f(header_.preset.getBounds().getCentreX()), headerEdge = f(header_.getBottom()) - 1;
+    using G = PatchGlide::Source;
+    const auto along = [&](juce::Component& c, bool first, std::vector<P> ids) {
+        const float bus = first ? top : low;
         const float at = f(c.getX()) + 60.0f, end = f(c.getY()) + 1;
-        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {side, under}, {side, bus}, {at, bus}, {at, end}}, ids, true});
+        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {side, under}, {side, bus}, {at, bus}, {at, end}}, ids, G::random});
+        if (first) branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {at, top}, {at, end}}, ids, G::preset});
+        else branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {side, top}, {side, bus}, {at, bus}, {at, end}}, ids, G::preset});
         branches.push_back({{{f(x), start}, {side, start}, {side, bus}, {at, bus}, {at, end}}, std::move(ids)});
     };
-    const auto above = [&](juce::Component& c, std::vector<P> ids) { along(c, top, std::move(ids)); };
-    const auto middle = [&](juce::Component& c, std::vector<P> ids) { along(c, low, std::move(ids)); };
+    const auto above = [&](juce::Component& c, std::vector<P> ids) { along(c, true, std::move(ids)); };
+    const auto middle = [&](juce::Component& c, std::vector<P> ids) { along(c, false, std::move(ids)); };
     const auto below = [&](juce::Component& c, std::vector<P> ids) {
         const float at = f(c.getBounds().getCentreX());
-        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {at, under}, {at, floor}}, ids, true});
+        branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {at, under}, {at, floor}}, ids, G::random});
+        branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {side, top}, {side, under}, {at, under}, {at, floor}}, ids, G::preset});
         branches.push_back({{{fromTarget, floor}, {fromTarget, under}, {at, under}, {at, floor}}, std::move(ids)});
     };
     above(oscA_, range(P::osc_a_table, P::osc_a_level));
@@ -123,7 +133,7 @@ void Editor::layOut() {
     below(delay_, range(P::delay_time, P::delay_mix));
     below(reverb_, range(P::reverb_decay, P::reverb_mix));
     flow_.setBranches(std::move(branches));
-    for (const auto& p : kParams) processor_.random().setArrival(p.param, flow_.arrival(p.param));
+    for (const auto& p : kParams) for (auto s : {G::preset, G::random}) processor_.glide().setArrival(s, p.param, flow_.arrival(s, p.param));
 }
 
 void Editor::paint(juce::Graphics& g) { g.fillAll(colour::background); }
@@ -148,18 +158,18 @@ void Editor::refresh(double seconds) {
         meters_.limiterGain = 1;
         meters_.scope.fill(0);
     }
-    auto& random = processor_.random();
-    random.advance(seconds);
+    auto& glide = processor_.glide();
+    glide.advance(seconds);
     for (const auto& p : kParams) frame_.values[(size_t) p.param] = processor_.value(p.param);
     frame_.meters = &meters_;
     frame_.live = meters_.playing ? &meters_ : nullptr;
     frame_.sampleRate = processor_.getSampleRate() > 0 ? processor_.getSampleRate() : 44100.0;
 
     const auto& neural = processor_.neuralFlow();
-    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_, &output_}) panel->update(frame_, neural, random);
+    for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_, &output_}) panel->update(frame_, neural, glide);
     random_.update(frame_);
     target_.update(neural);
-    flow_.update(frame_, neural, random, seconds);
+    flow_.update(frame_, neural, glide, seconds);
     keyboard_.update(meters_, true);
     header_.update(meters_, frame_.live != nullptr);
 
@@ -200,7 +210,7 @@ void Editor::Header::resized() {
 
 void Editor::Header::update(const UiState& s, bool) {
     auto& presets = editor.processor_.presets();
-    const auto name = presets.currentName() + (presets.modified() && !editor.processor_.random().busy() ? " *" : "");
+    const auto name = presets.currentName() + (presets.modified() && !editor.processor_.glide().busy() ? " *" : "");
     if (name != shown) { shown = name; preset.setButtonText(name); }
     if (voices != s.voices) { voices = s.voices; repaint(getWidth() - 180, 0, 180, getHeight()); }
 }
@@ -218,7 +228,7 @@ void Editor::Header::paint(juce::Graphics& g) {
         g.drawText(label, x + 22, 0, 100, getHeight() + 2, juce::Justification::centredLeft, false);
     };
     key(860, colour::signal, "Audio");
-    key(930, colour::neural, "Model / Random");
+    key(930, colour::neural, "Knob values");
     g.setColour(voices > 0 ? colour::text : colour::dim);
     g.drawText(juce::String(voices) + " / 16 voices", getWidth() - 174, 0, 150, getHeight() + 2, juce::Justification::centredRight, false);
 }
@@ -261,7 +271,6 @@ void Editor::Header::askForName() {
         safe->dialog_->setLookAndFeel(nullptr);
         safe->dialog_ = nullptr;
         if (result != 1) return;
-        safe->processor_.random().finish();
         if (const auto saved = safe->processor_.presets().save(name); saved.failed())
             juce::AlertWindow::showAsync(juce::MessageBoxOptions().withTitle("Preset not saved").withMessage(saved.getErrorMessage()).withButton("OK").withAssociatedComponent(safe), nullptr);
     }));
