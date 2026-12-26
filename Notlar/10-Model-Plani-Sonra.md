@@ -1,6 +1,6 @@
 # Model planı (sonraki aşama)
 
-Şu an kapsam dışı. Motor dondurulup arayüz bittikten sonra ele alınacak.
+Eğitim hattının Code promptu: [13](13-V4-Egitim-Promptu.md). Asıl eğitim RunPod'da yapılacak.
 
 **Karar (26 Aralık 2026, Furkan onayladı):** Asıl aday flow matching. Kulak olarak log-mel ana aday, ham dalga CNN rakip. Door ve frame modelleri yok, bütün parametreler tek modelden çıkar.
 
@@ -21,7 +21,7 @@ Kaynaklar: flow matching (arXiv 2506.07199, kodu açık, sayfasında lisans yazm
   - Klip sessizse patch, nota ve nota süresi birlikte yeniden çekilir. Yalnızca birini değiştirmek dağılımı kaydırır.
   - Kaç adayın elendiği üretim raporuna yazılır.
   - Eşik: klibin en gür 400 ms'sinin RMS'i −50 dBFS altındaysa sessizdir. Üreticinin tam tarifi: [12](12-V4-DataGen-Promptu.md).
-- Kategorik cross-entropy, sürekli L1. Etkisiz parametre kayba girmez.
+- Kategorik cross-entropy, sürekli L1. Etkisiz parametre regresyonda kayba girmez; flow matching'de hedefi varsayılan değerdir (nedeni 13'te).
 - A ve B yer değişince aynı ses çıkabilir. FM kapalıyken A her zaman daha gür olan olur.
 - Değerlendirme plugin koşulunda: ses farkı, R², temel çizgiler.
 - Eski `sequenced_*.py` ve model011/012 kullanılmayacak, yeni ve küçük bir `ml/` hattı yazılacak.
