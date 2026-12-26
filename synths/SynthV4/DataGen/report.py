@@ -22,7 +22,7 @@ def switched_on(data, values):
     osc_b = col["osc_b_level"] > low["osc_b_level"]
     return {
         "osc_a": col["osc_a_level"] > low["osc_a_level"],
-        "osc_b": osc_b | (col["osc_a_warp_type"] == fm),  # FM'de B duyulmasa da A'yı değiştirir
+        "osc_b": osc_b,
         "noise": col["noise_level"] > low["noise_level"],
         "filter": col["filter_type"] > 0,
         "env1": np.ones(len(values), bool),
@@ -31,7 +31,8 @@ def switched_on(data, values):
         "lfo2": (col["lfo2_amount"] > 0) & (col["lfo2_target"] > 0),
         "delay": col["delay_mix"] > 0,
         "reverb": col["reverb_mix"] > 0,
-    }, {"osc_b duyulur": osc_b, "osc_a warp": col["osc_a_warp_type"] > 0, "osc_b warp": osc_b & (col["osc_b_warp_type"] > 0)}
+    }, {"osc_a warp": col["osc_a_warp_type"] > 0, "osc_b warp": osc_b & (col["osc_b_warp_type"] > 0),
+        "B kapalıyken FM": ~osc_b & (col["osc_a_warp_type"] == fm)}  # B duyulmaz ama varsayılan ayarıyla A'yı değiştirir
 
 
 def style(ax, title):
@@ -65,6 +66,10 @@ def short(x):
     return f"{x / 1000:.3g}k" if abs(x) >= 1000 else f"{x:.3g}"
 
 
+def turkish(x, digits=1):
+    return f"{x:.{digits}f}".replace(".", ",")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder")
@@ -79,8 +84,8 @@ def main():
     seconds = m["clip_samples"] / m["sample_rate"]
 
     head = f"{m['synth']} veri seti, {len(data)} klip"
-    text = (f"{seconds:g} sn, {m['sample_rate'] / 1000:g} kHz, {'mono' if m['channels'] == 1 else 'stereo'}, karakter {m['character']}, seed {m['seed']}, sürüm {m['git_commit'][:10]}{'-dirty' if 'dirty' in m['git_commit'] else ''}\n"
-            f"Çekilen {drawn} adayın {len(rejects)} tanesi ({100 * len(rejects) / drawn:.1f}%) sessiz olduğu için elendi. Bir klip için en çok {labels['rejected'].max()} aday elendi.")
+    text = (f"{seconds:g} sn, {turkish(m['sample_rate'] / 1000)} kHz, {'mono' if m['channels'] == 1 else 'stereo'}, karakter {m['character']}, seed {m['seed']}, sürüm {m['git_commit'][:10]}{'-dirty' if 'dirty' in m['git_commit'] else ''}\n"
+            f"Çekilen {drawn} adayın {len(rejects)} tanesi (%{turkish(100 * len(rejects) / drawn)}) sessiz olduğu için elendi. Bir klip için en çok {labels['rejected'].max()} aday elendi.")
     print(head + "\n" + text)
     print("Eleme nedenleri: " + ", ".join(f"{CAUSES[c]} {n}" for c, n in zip(m["reject_causes"], causes)))
     print("Açık modüller: " + ", ".join(f"{k} {100 * v.mean():.0f}%" for k, v in {**on, **extra}.items()))
@@ -88,10 +93,11 @@ def main():
     print(f"Kazanç: ortanca {np.median(20 * np.log10(labels['gain'])):.1f} dB, en çok {20 * np.log10(labels['gain'].max()):.1f} dB")
 
     plt.rcParams["font.family"] = "DejaVu Sans"
-    fig = plt.figure(figsize=(16.5, 13.5), facecolor=SURFACE)
-    grid = fig.add_gridspec(8, 9, left=0.03, right=0.985, top=0.905, bottom=0.03, hspace=0.75, wspace=0.18, height_ratios=[1.7] + [1] * 7)
-    fig.text(0.03, 0.972, head, fontsize=16, color=INK, weight="bold")
-    fig.text(0.03, 0.932, text, fontsize=9, color=MUTED, linespacing=1.6)
+    fig = plt.figure(figsize=(16.5, 12.4), facecolor=SURFACE)
+    lines = -(-len(m["params"]) // 9)
+    grid = fig.add_gridspec(1 + lines, 9, left=0.045, right=0.985, top=0.895, bottom=0.045, hspace=0.85, wspace=0.18, height_ratios=[1.7] + [1] * lines)
+    fig.text(0.045, 0.968, head, fontsize=16, color=INK, weight="bold")
+    fig.text(0.045, 0.927, text, fontsize=9, color=MUTED, linespacing=1.6)
 
     top = grid[0, :].subgridspec(1, 5, wspace=0.42, width_ratios=[1.1, 1, 1, 1, 1])
     ax = fig.add_subplot(top[0])
@@ -114,15 +120,18 @@ def main():
     style(ax, f"Eleme nedenleri ({len(rejects)} aday)")
     ax.spines["bottom"].set_visible(False)
 
-    fig.text(0.03, grid[1, 0].get_position(fig).y1 + 0.021, "Parametreler: knob boyunca dağılım, yalnızca modülün açık olduğu kliplerde. Eksen gerçek birimde.", fontsize=9, color=MUTED)
+    fig.text(0.045, grid[1, 0].get_position(fig).y1 + 0.024, "Parametreler: knob boyunca klip sayısı, yalnızca modülün açık olduğu kliplerde. Yatay eksen gerçek birimde, her grafiğin yüksekliği kendi ölçeğinde.", fontsize=9, color=MUTED)
     for i, p in enumerate(m["params"]):
         ax = fig.add_subplot(grid[1 + i // 9, i % 9])
         use = on[p["module"]]
         if "choices" in p:
-            columns(ax, np.bincount(values[use, i].astype(int), minlength=len(p["choices"])), [(k, c.replace("Osc ", "")[:5]) for k, c in enumerate(p["choices"])])
-            ax.tick_params(axis="x", rotation=40)
+            columns(ax, np.bincount(values[use, i].astype(int), minlength=len(p["choices"])), [(k, c.replace("Osc ", "").replace("Position", "Pos")) for k, c in enumerate(p["choices"])])
+            ax.tick_params(axis="x", rotation=40, pad=0)
         else:
-            columns(ax, np.histogram(knobs[use, i], 20, (0, 1))[0], [(-0.5, short(p["min"])), (19.5, short(p["max"]))])
+            whole = p["id"].endswith("_coarse")  # yarım ton başına bir sütun
+            bins = int(p["max"] - p["min"]) + 1 if whole else 20
+            columns(ax, np.histogram(values[use, i] if whole else knobs[use, i], bins, (p["min"] - 0.5, p["max"] + 0.5) if whole else (0, 1))[0],
+                    [(-0.5, short(p["min"])), (bins - 0.5, short(p["max"]))])
         style(ax, p["id"])
         if "choices" in p:
             ax.tick_params(axis="x", labelsize=5.5)

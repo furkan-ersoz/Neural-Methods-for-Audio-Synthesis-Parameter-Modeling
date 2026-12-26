@@ -122,7 +122,30 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Random; volume, tune, bend ve velocity'ye dokunmaz | Preset'lerle aynı kural |
 | Seçilen karakter projeyle kaydedilir | Proje açılınca kaldığın yerden devam |
 
+## F. Veri üretici (26 Aralık 2026)
+Kod `synths/SynthV4/DataGen/` altında. Klibin tarifi [12](12-V4-DataGen-Promptu.md) dosyasında, aşağıdakiler yaparken verilen kararlar.
+
+| Karar | Neden |
+|---|---|
+| `SynthEngine::reset()` isteğe bağlı bir nota seed'i alıyor, üretici bunu klibin seed'inden türetip etikete yazıyor | Yoksa her klipte birebir aynı noise dizisi çalardı ve ham dalgayla eğitilen model onu ezberleyebilirdi. Furkan onayladı |
+| **Motor hatası düzeltildi, yalnızca `reset()` içinde:** FM'li nota, OSC B iki periyot arasında geçerken biterse sonraki FM'siz notada B position modülasyonunu izlemiyordu | Önceki klibin izi sonrakine geçiyordu, sıra testi yakaladı. Reset sonrası ses taze kurulmuş `v4-engine-1.0` ile bit bit aynı (690 render) |
+| Aynı hata notadan notaya çalarken duruyor | Düzeltmek donmuş motorun çalma sesini değiştirir; karar Furkan'ın. Veri setini etkilemez, her klip tek nota ve reset'le başlıyor |
+| Eleme nedeni ölçülüyor: aday sırayla hızlı attack, filtre kapalı, seviye modülasyonu kapalı halde yeniden çalınır; sesi duyuran ilk değişiklik nedendir | Tahmin yerine deney. Elenen aday başına en çok 3 ek render |
+| Elenen adaylar da `rejects-*.bin` içinde | Elemenin dağılımı nasıl kaydırdığı sonradan incelenebilsin |
+| 16 bite çevirirken dither yok | Sonuç tekrarlanabilir kalsın; sinyal zaten -1 dBFS'e yükseltiliyor |
+| Üretici de plugin gibi denormal sayıları sıfırlıyor | Aynı ses; x86'da ayrıca hız |
+| Manifest'teki her şey (git commit'i dahil) aynı değilse devam etmiyor | İki farklı motorun sesi tek sette karışmasın |
+| Parça `.tmp` adıyla yazılır, bitince adı değişir, etiket en son | Yarım parça hiçbir zaman geçerli görünmez |
+| Aynı klasöre iki üretim birden yazamaz | Birbirinin dosyasını bozmasınlar |
+| Motor testlerindeki bellek sayacı Linux'ta `malloc` ailesini kendisi tanımlıyor | glibc'de macOS'taki gibi bir dinleme noktası yok |
+
+**Deneme seti** (1000 klip, seed 1): 1090 adayın 90'ı (%8,3) sessiz olduğu için elendi; 82'si filtreden, 3'ü yavaş attack'tan, 5'i diğer. M2'de saniyede mono 117, stereo 107 klip.
+
+**Model aşaması için not:** Kliplerin %11'inde A FM kullanıyor ama B kapalı. O kliplerde B duyulmaz ama varsayılan ayarlarıyla A'nın tınısını belirler. Kayıptan çıkarılacak etkisiz parametreler seçilirken bu istisna unutulmamalı.
+
 ## Doğrulanmayanlar
+- Linux derlemesi, `runpod.sh` ve glibc bellek sayacı hiç çalıştırılmadı: OrbStack kurulu değildi. Motor, üretici ve üretici testleri macOS'taki GCC 15 ile hatasız derleniyor, ama bu Linux testinin yerini tutmaz.
+- Mac ve Linux'ta üretilen setler bit bit aynı olmayabilir, matematik kütüphaneleri farklı.
 - Random karakterlerinin tınısı kulakla dinlenmedi; bas, lead ve pad farkı ölçümle doğrulandı.
 - Gerçek pencere testinde (`Device.aNewPatchNeverBlocksTheWindow`, elle çalıştırılır) arada tek bir kare 16 ms sınırını aşıyor (18–24 ms). Yakalanan örnekte bizim işimiz 10,4 ms, kalanı sistemin bekletmesiydi. Sınır gevşetilmedi.
 - Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.

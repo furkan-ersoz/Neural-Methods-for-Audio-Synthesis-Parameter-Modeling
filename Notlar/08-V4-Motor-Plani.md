@@ -167,6 +167,14 @@ Motor bitince ayrı bir promptla başlar.
 - Duyulurluk ölçümü (45 sn): `~/ss-v4-build/synths/SynthV4/SynthV4Audibility`
 - Dinleme WAV'ları: `~/ss-v4-build/synths/SynthV4/SynthV4RenderSamples synths/SynthV4/listening`
 
+## Veri üretici
+```bash
+cmake -S . -B ~/ss-v4-datagen-build -DCMAKE_BUILD_TYPE=Release -DSMARTSYNTH_BUILD_PLUGIN=OFF && cmake --build ~/ss-v4-datagen-build -j7
+~/ss-v4-datagen-build/synths/SynthV4/SynthV4DataGen --out ~/ss-v4-data/deneme --clips 1000 --wav 20
+python3 synths/SynthV4/DataGen/report.py ~/ss-v4-data/deneme
+```
+RunPod'da: `synths/SynthV4/DataGen/runpod.sh --out /workspace/set --clips 100000`
+
 ## Durum
 - [x] A. Zemin (Cubase'de açılış henüz denenmedi)
 - [x] B1. Osilatör ve wavetable
