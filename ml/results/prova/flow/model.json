@@ -1,0 +1,516 @@
+{
+ "model": "flow",
+ "synth": "SynthV4",
+ "schema_digest": "fe04abde066f952ce6acd03132be52e5eb2cae89ba954b6fa2c49e6ddeb30773",
+ "trained_steps": 750,
+ "engine_commit": "bb0a628011146717018381828821b17b3dfd88a8",
+ "opset": 18,
+ "tested_onnxruntime": "1.26.0",
+ "files": {
+  "encoder": {
+   "file": "encoder.onnx",
+   "inputs": [
+    {
+     "name": "audio",
+     "shape": [
+      1,
+      1,
+      176400
+     ],
+     "type": "tensor(float)"
+    },
+    {
+     "name": "note",
+     "shape": [
+      1
+     ],
+     "type": "tensor(int64)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "summary",
+     "shape": [
+      1,
+      201,
+      384
+     ],
+     "type": "tensor(float)"
+    },
+    {
+     "name": "nothing",
+     "shape": [
+      1,
+      201,
+      384
+     ],
+     "type": "tensor(float)"
+    }
+   ]
+  },
+  "flow_step": {
+   "file": "flow_step.onnx",
+   "inputs": [
+    {
+     "name": "state",
+     "shape": [
+      "candidates",
+      203
+     ],
+     "type": "tensor(float)"
+    },
+    {
+     "name": "time",
+     "shape": [
+      1
+     ],
+     "type": "tensor(float)"
+    },
+    {
+     "name": "summary",
+     "shape": [
+      1,
+      201,
+      384
+     ],
+     "type": "tensor(float)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "velocity",
+     "shape": [
+      "candidates",
+      203
+     ],
+     "type": "tensor(float)"
+    }
+   ]
+  },
+  "decode": {
+   "file": "decode.onnx",
+   "inputs": [
+    {
+     "name": "state",
+     "shape": [
+      "candidates",
+      203
+     ],
+     "type": "tensor(float)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "shape": [
+      "candidates",
+      47
+     ],
+     "type": "tensor(float)"
+    },
+    {
+     "name": "seconds",
+     "shape": [
+      "candidates"
+     ],
+     "type": "tensor(float)"
+    }
+   ]
+  }
+ },
+ "params": [
+  "osc_a_table",
+  "osc_a_position",
+  "osc_a_warp_type",
+  "osc_a_warp_amt",
+  "osc_a_coarse",
+  "osc_a_fine",
+  "osc_a_unison",
+  "osc_a_level",
+  "osc_b_table",
+  "osc_b_position",
+  "osc_b_warp_type",
+  "osc_b_warp_amt",
+  "osc_b_coarse",
+  "osc_b_fine",
+  "osc_b_unison",
+  "osc_b_level",
+  "noise_color",
+  "noise_level",
+  "filter_type",
+  "filter_cutoff",
+  "filter_resonance",
+  "filter_drive",
+  "filter_keytrack",
+  "env1_attack",
+  "env1_decay",
+  "env1_sustain",
+  "env1_release",
+  "env2_attack",
+  "env2_decay",
+  "env2_sustain",
+  "env2_release",
+  "env2_target",
+  "env2_amount",
+  "lfo1_rate",
+  "lfo1_shape",
+  "lfo1_amount",
+  "lfo1_target",
+  "lfo2_rate",
+  "lfo2_shape",
+  "lfo2_amount",
+  "lfo2_target",
+  "delay_time",
+  "delay_feedback",
+  "delay_mix",
+  "reverb_decay",
+  "reverb_tone",
+  "reverb_mix"
+ ],
+ "state": [
+  {
+   "name": "osc_a_table",
+   "start": 0,
+   "size": 8
+  },
+  {
+   "name": "osc_a_position",
+   "start": 8,
+   "size": 1
+  },
+  {
+   "name": "osc_a_warp_type",
+   "start": 9,
+   "size": 5
+  },
+  {
+   "name": "osc_a_warp_amt",
+   "start": 14,
+   "size": 1
+  },
+  {
+   "name": "osc_a_coarse",
+   "start": 15,
+   "size": 49
+  },
+  {
+   "name": "osc_a_fine",
+   "start": 64,
+   "size": 1
+  },
+  {
+   "name": "osc_a_unison",
+   "start": 65,
+   "size": 1
+  },
+  {
+   "name": "osc_a_level",
+   "start": 66,
+   "size": 1
+  },
+  {
+   "name": "osc_b_table",
+   "start": 67,
+   "size": 8
+  },
+  {
+   "name": "osc_b_position",
+   "start": 75,
+   "size": 1
+  },
+  {
+   "name": "osc_b_warp_type",
+   "start": 76,
+   "size": 4
+  },
+  {
+   "name": "osc_b_warp_amt",
+   "start": 80,
+   "size": 1
+  },
+  {
+   "name": "osc_b_coarse",
+   "start": 81,
+   "size": 49
+  },
+  {
+   "name": "osc_b_fine",
+   "start": 130,
+   "size": 1
+  },
+  {
+   "name": "osc_b_unison",
+   "start": 131,
+   "size": 1
+  },
+  {
+   "name": "osc_b_level",
+   "start": 132,
+   "size": 1
+  },
+  {
+   "name": "noise_color",
+   "start": 133,
+   "size": 1
+  },
+  {
+   "name": "noise_level",
+   "start": 134,
+   "size": 1
+  },
+  {
+   "name": "filter_type",
+   "start": 135,
+   "size": 6
+  },
+  {
+   "name": "filter_cutoff",
+   "start": 141,
+   "size": 1
+  },
+  {
+   "name": "filter_resonance",
+   "start": 142,
+   "size": 1
+  },
+  {
+   "name": "filter_drive",
+   "start": 143,
+   "size": 1
+  },
+  {
+   "name": "filter_keytrack",
+   "start": 144,
+   "size": 1
+  },
+  {
+   "name": "env1_attack",
+   "start": 145,
+   "size": 1
+  },
+  {
+   "name": "env1_decay",
+   "start": 146,
+   "size": 1
+  },
+  {
+   "name": "env1_sustain",
+   "start": 147,
+   "size": 1
+  },
+  {
+   "name": "env1_release",
+   "start": 148,
+   "size": 1
+  },
+  {
+   "name": "env2_attack",
+   "start": 149,
+   "size": 1
+  },
+  {
+   "name": "env2_decay",
+   "start": 150,
+   "size": 1
+  },
+  {
+   "name": "env2_sustain",
+   "start": 151,
+   "size": 1
+  },
+  {
+   "name": "env2_release",
+   "start": 152,
+   "size": 1
+  },
+  {
+   "name": "env2_target",
+   "start": 153,
+   "size": 7
+  },
+  {
+   "name": "env2_amount",
+   "start": 160,
+   "size": 1
+  },
+  {
+   "name": "lfo1_rate",
+   "start": 161,
+   "size": 1
+  },
+  {
+   "name": "lfo1_shape",
+   "start": 162,
+   "size": 5
+  },
+  {
+   "name": "lfo1_amount",
+   "start": 167,
+   "size": 1
+  },
+  {
+   "name": "lfo1_target",
+   "start": 168,
+   "size": 7
+  },
+  {
+   "name": "lfo2_rate",
+   "start": 175,
+   "size": 1
+  },
+  {
+   "name": "lfo2_shape",
+   "start": 176,
+   "size": 5
+  },
+  {
+   "name": "lfo2_amount",
+   "start": 181,
+   "size": 1
+  },
+  {
+   "name": "lfo2_target",
+   "start": 182,
+   "size": 7
+  },
+  {
+   "name": "delay_time",
+   "start": 189,
+   "size": 1
+  },
+  {
+   "name": "delay_feedback",
+   "start": 190,
+   "size": 1
+  },
+  {
+   "name": "delay_mix",
+   "start": 191,
+   "size": 1
+  },
+  {
+   "name": "reverb_decay",
+   "start": 192,
+   "size": 1
+  },
+  {
+   "name": "reverb_tone",
+   "start": 193,
+   "size": 1
+  },
+  {
+   "name": "reverb_mix",
+   "start": 194,
+   "size": 1
+  },
+  {
+   "name": "duration",
+   "start": 195,
+   "size": 1
+  },
+  {
+   "name": "osc_b_on",
+   "start": 196,
+   "size": 1
+  },
+  {
+   "name": "noise_on",
+   "start": 197,
+   "size": 1
+  },
+  {
+   "name": "env2_on",
+   "start": 198,
+   "size": 1
+  },
+  {
+   "name": "lfo1_on",
+   "start": 199,
+   "size": 1
+  },
+  {
+   "name": "lfo2_on",
+   "start": 200,
+   "size": 1
+  },
+  {
+   "name": "delay_on",
+   "start": 201,
+   "size": 1
+  },
+  {
+   "name": "reverb_on",
+   "start": 202,
+   "size": 1
+  }
+ ],
+ "note": {
+  "range": [
+   24,
+   84
+  ],
+  "unknown": 60
+ },
+ "audio": {
+  "sample_rate": 44100,
+  "channels": 1,
+  "samples": 176400,
+  "dtype": "float32",
+  "prepare": [
+   "44100 Hz'e çevir",
+   "mono: iki kanalın ortalaması",
+   "sesin başlangıcını 0. örneğe hizala",
+   "4 saniyeye kes veya sonuna sıfır ekle",
+   "tepeyi -1 dBFS'e getir"
+  ],
+  "peak_dbfs": -1
+ },
+ "mel": {
+  "sample_rate": 44100,
+  "n_fft": 2048,
+  "hop": 441,
+  "bands": 128,
+  "low": 30,
+  "high": 20000,
+  "floor_db": -60,
+  "inside": "encoder.onnx"
+ },
+ "steps": 32,
+ "guidance": 2.0,
+ "times": [
+  0.0,
+  0.03125,
+  0.0625,
+  0.09375,
+  0.125,
+  0.15625,
+  0.1875,
+  0.21875,
+  0.25,
+  0.28125,
+  0.3125,
+  0.34375,
+  0.375,
+  0.40625,
+  0.4375,
+  0.46875,
+  0.5,
+  0.53125,
+  0.5625,
+  0.59375,
+  0.625,
+  0.65625,
+  0.6875,
+  0.71875,
+  0.75,
+  0.78125,
+  0.8125,
+  0.84375,
+  0.875,
+  0.90625,
+  0.9375,
+  0.96875,
+  1.0
+ ],
+ "loop": "x = N(0,1); her adımda: v = nothing + guidance * (summary - nothing) hızları, x += (t[k+1] - t[k]) * v; sonra decode"
+}

@@ -1,0 +1,40 @@
+model: regression
+train: /root/ssv4-data/train-2000
+val: /root/ssv4-data/val-200
+out: /workspace/ssv4/runs/regression-2000
+limit: 2000
+channels: 1
+mel: cached
+mel_settings:
+  sample_rate: 44100
+  n_fft: 2048
+  hop: 441
+  bands: 128
+  low: 30
+  high: 20000
+  floor_db: -60
+encoder:
+  width: 384
+  depth: 4
+  heads: 6
+  patch: 16
+decoder:
+  width: 256
+  depth: 4
+  heads: 4
+seed: 0
+steps: 1000
+batch: 128
+lr: 0.0003
+warmup: 100
+weight_decay: 0.01
+clip_norm: 1.0
+ema: 0.999
+drop_condition: 0.1
+val_every: 250
+val_clips: 1000
+workers: 8
+bf16: true
+compile: true
+sample_steps: 32
+guidance: 2.0
