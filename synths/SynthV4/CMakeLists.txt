@@ -51,6 +51,22 @@ target_include_directories(SynthV4Random PUBLIC Random)
 target_link_libraries(SynthV4Random PUBLIC SynthV4Engine)
 target_compile_options(SynthV4Random PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
 
+# ─── Veri üretici (JUCE'siz) ─────────────────────────────────────────────────
+find_package(Threads REQUIRED)
+set(SSV4_COMMIT_DIR ${CMAKE_CURRENT_BINARY_DIR}/commit)
+add_custom_target(SynthV4Commit
+        COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR} -DTARGET=${SSV4_COMMIT_DIR}/Commit.gen.h -P ${CMAKE_CURRENT_SOURCE_DIR}/DataGen/commit.cmake
+        BYPRODUCTS ${SSV4_COMMIT_DIR}/Commit.gen.h
+        VERBATIM)
+add_library(SynthV4DataGenLib STATIC DataGen/Clip.cpp DataGen/Dataset.cpp)
+add_dependencies(SynthV4DataGenLib SynthV4Commit)
+target_include_directories(SynthV4DataGenLib PUBLIC DataGen PRIVATE ${SSV4_COMMIT_DIR})
+target_link_libraries(SynthV4DataGenLib PUBLIC SynthV4Random Threads::Threads)
+target_compile_options(SynthV4DataGenLib PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
+add_executable(SynthV4DataGen DataGen/Main.cpp)
+target_compile_options(SynthV4DataGen PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror)
+target_link_libraries(SynthV4DataGen PRIVATE SynthV4DataGenLib)
+
 # ─── Testler ────────────────────────────────────────────────────────────────
 add_executable(SynthV4EngineTests Tests/TestMain.cpp Tests/ParamTests.cpp Tests/EngineTests.cpp Tests/OscTests.cpp Tests/FilterNoiseTests.cpp Tests/ModulationTests.cpp Tests/MidiTests.cpp Tests/EffectTests.cpp Tests/PresetTests.cpp Tests/RandomTests.cpp)
 target_compile_options(SynthV4EngineTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
@@ -67,6 +83,15 @@ target_link_libraries(SynthV4Audibility PRIVATE SynthV4Random)
 foreach(group Params Engine AliasPlain AliasBend AliasSync AliasFold AliasFm Osc Warp Unison Decimator Mixer Noise Filter Envelope Lfo Modulation Midi Delay Reverb Limiter Effects Ui Presets Random)
     add_test(NAME ${group} COMMAND SynthV4EngineTests ${group}.)
 endforeach()
+
+add_executable(SynthV4DataGenTests Tests/TestMain.cpp Tests/DataGenTests.cpp)
+target_compile_options(SynthV4DataGenTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
+target_link_libraries(SynthV4DataGenTests PRIVATE SynthV4DataGenLib)
+foreach(name labelReplaysTheSameSound threadsDoNotChangeTheFiles interruptedRunContinues damagedShardsAreMadeAgain smallSetIsTheStartOfALargeOne orderDoesNotMatter clipsAreHeardFiniteAndNotClipped monoAndStereoAreTheSameSet candidatesAreEven silentCandidatesAreReplacedWhole everyClipHasItsOwnNoise refusesWhatItCannotDo writesTheFirstClipsAsWav)
+    add_test(NAME DataGen.${name} COMMAND SynthV4DataGenTests DataGen.${name})
+endforeach()
+find_program(SSV4_PYTHON python3 DOC "NumPy ve matplotlib kurulu Python")
+add_test(NAME DataGenReader COMMAND ${SSV4_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/test_reader.py $<TARGET_FILE:SynthV4DataGenTests>)
 
 # ─── Plugin (JUCE ister) ────────────────────────────────────────────────────
 if(NOT SMARTSYNTH_BUILD_PLUGIN)

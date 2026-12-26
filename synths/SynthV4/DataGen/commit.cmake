@@ -1,0 +1,8 @@
+execute_process(COMMAND git -c safe.directory=* rev-parse HEAD WORKING_DIRECTORY ${SOURCE} OUTPUT_VARIABLE commit ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE result)
+execute_process(COMMAND git -c safe.directory=* status --porcelain --untracked-files=no -- . WORKING_DIRECTORY ${SOURCE} OUTPUT_VARIABLE changes ERROR_QUIET)
+if(result)
+    set(commit unknown)
+elseif(changes)
+    string(APPEND commit "-dirty")
+endif()
+file(CONFIGURE OUTPUT ${TARGET} CONTENT "#pragma once\n\ninline constexpr const char* kCommit = \"@commit@\";\n" @ONLY)
