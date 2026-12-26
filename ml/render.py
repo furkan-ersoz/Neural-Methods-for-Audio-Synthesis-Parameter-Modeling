@@ -9,6 +9,7 @@ import numpy as np
 from data import SCHEMA
 from reader import schema_digest
 
+THREADS = os.environ.get("RUNPOD_CPU_COUNT") or str(os.cpu_count())  # konteynerde os.cpu_count() bütün sunucuyu sayar
 BUILD = Path(os.environ.get("SSV4_BUILD", Path.home() / "ss-v4-ml" / "build"))
 
 
@@ -23,7 +24,7 @@ def render(values, note, duration, note_seed, channels=1, samples=176400):
     with tempfile.TemporaryDirectory(prefix="ssv4-render-") as folder:
         source, target = Path(folder) / "jobs", Path(folder) / "out"
         source.write_bytes(schema_digest(SCHEMA).encode() + jobs.tobytes())
-        done = subprocess.run([program, "--jobs", source, "--out", target, "--channels", str(channels)], capture_output=True, text=True)
+        done = subprocess.run([program, "--jobs", source, "--out", target, "--channels", str(channels), "--threads", THREADS], capture_output=True, text=True)
         if done.returncode:
             raise RuntimeError(f"SynthV4Render: {done.stderr.strip()}")
         info = np.fromfile(target, "<f4", 2 * len(jobs)).reshape(-1, 2)

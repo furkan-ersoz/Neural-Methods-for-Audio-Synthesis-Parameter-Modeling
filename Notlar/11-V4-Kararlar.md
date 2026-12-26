@@ -142,6 +142,44 @@ Kod `synths/SynthV4/DataGen/` altında. Klibin tarifi [12](12-V4-DataGen-Promptu
 
 **Model aşaması için not:** Kliplerin %11'inde A FM kullanıyor ama B kapalı. O kliplerde B duyulmaz ama varsayılan ayarlarıyla A'nın tınısını belirler. Kayıptan çıkarılacak etkisiz parametreler seçilirken bu istisna unutulmamalı.
 
+## G. Eğitim hattı (26 Aralık 2026)
+Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen iş [13](13-V4-Egitim-Promptu.md) dosyasında.
+
+| Karar | Neden |
+|---|---|
+| DataGen'in çalma ve int16 yazma kodu `ClipMaker::render()` oldu, `synths/SynthV4/Render/` onu çağırıyor | Ölçüm ile veri aynı yoldan ses üretsin. DataGen çıktısı önceki setlerle bit bit aynı kaldı (300 mono, 300 stereo klip). Furkan onayladı |
+| Etkisizlik kurallarına üç durum eklendi: nota attack bitmeden bırakılırsa decay ve sustain, nota 60'ta keytrack, B kapalı ve A FM iken B'nin unison'ı | Motor kodunda bu durumlarda sesi hiç değiştirmiyorlar. Attack kuralı kliplerin %11'inde ENV1'i, açık ENV2'lerin %24'ünü ilgilendiriyor. Furkan onayladı |
+| İki model de aynı 203 boyutlu durumu üretir (parametreler, nota süresi, açık/kapalı), çözen kod tek | Regresyon, flow, ölçüm ve ONNX aynı çeviriyi kullanır |
+| Kapalı modülün seviyesi regresyonda kayba girmez | Bilgiyi açık/kapalı çıktısı taşır |
+| Flow'da seçimler ve açık/kapalı -1/+1 olarak akar, kayıp önce parametre içinde sonra parametreler arasında ortalanır | 49 sınıflı Coarse tek bir knob kadar ağırlık alır |
+| Regresyonda cross-entropy sınıf sayısının logaritmasına bölünür | Her seçim aynı yerden başlar |
+| Mel tabanı -60 dB, bant başına ortalama ve standart sapma | 16 bit yuvarlama gürültüsü tabanın altında kalır |
+| Hazır mel her zaman `<set>-mel` klasöründe | Eğitim ve ölçüm ayrıca yer sormaz |
+| Stereo set mono okununca karışım yeniden -1 dBFS'e getirilir | Model her zaman aynı tepeyi görür, plugin de öyle yapacak |
+| Her adımın verisi ve gürültüsü seed ile adım numarasından türetilir | `--resume` rastgelelik durumu saklamadan birebir sürer |
+| Tahminler hedefin nota seed'iyle değil başka bir seed'le çalınır | Plugin hedefin noise dizisini bilemez |
+| 16 adaydan seçim log-mel farkına göre, yalnızca hedef sesle | Etikete bakmak kopya olurdu |
+| Ölçüm önce test etiketlerini aynı seed'le yeniden çalar, 1 dB'den fazla fark varsa durur | Set ile motor sürümünün aynı olduğu kanıtlanır |
+| ONNX opset 18, testler ONNX Runtime 1.26.0 ile | V1-V3 sürüm sabitlemiyor, Homebrew'daki kütüphaneye bağlanıyor; Mac'te kurulu olan 1.26.0 |
+| MPS'e `non_blocking` kopya yok | Eğitim koşulunda 300 grubun 298'i GPU'ya bozuk ulaşıyordu; kaybın eksi çıkmasıyla fark edildi. Test koruyor |
+
+**Bilinen sınır:** Kliplerin %35'inde A yalnız çalıyor ve klip -1 dBFS'e getirildiği için A Level sesten neredeyse okunamaz. Rapor bu klipleri ayrı satırda gösterir; düşük R² orada model hatası değildir.
+
+**Ezber testi** (64 klip, M2, gerçek motorda çalınarak, log-mel farkı). Yalnızca hattın çalıştığını gösterir, modelin yeni seslerdeki başarısını değil:
+
+| | Fark |
+|---|---|
+| Doğru etiket, başka nota seed'i | 0,24 dB |
+| Regresyon (600 adım) | 0,72 dB |
+| Flow, 16 adaydan en yakını (1200 adım) | 2,84 dB |
+| Flow, 1 aday | 3,67 dB |
+| Ortalama patch | 19,69 dB |
+| Rastgele patch | 22,94 dB |
+
+**ONNX** (M2 CPU): regresyon 30,7 MB ve 0,03 s. Flow 59,9 MB (kodlayıcı 30,1, adım 29,5, çözücü 0,2); 16 aday ve 32 adım 1,9 s, motorda çalmak 0,2 s. PyTorch ile en büyük parametre farkı, aralığın yüz binde 7'si.
+
+**Doğrulanmadı:** CUDA (bf16, `torch.compile`), `ml/runpod.sh` gerçek bir pod'da, pod'u durdurma. Script'in adımları Mac'te sahte GPU komutuyla ve küçük modelle çalıştırıldı.
+
 ## Doğrulanmayanlar
 - Linux derlemesi, `runpod.sh` ve glibc bellek sayacı hiç çalıştırılmadı: OrbStack kurulu değildi. Motor, üretici ve üretici testleri macOS'taki GCC 15 ile hatasız derleniyor, ama bu Linux testinin yerini tutmaz.
 - Mac ve Linux'ta üretilen setler bit bit aynı olmayabilir, matematik kütüphaneleri farklı.

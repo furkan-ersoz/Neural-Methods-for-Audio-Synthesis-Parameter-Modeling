@@ -71,3 +71,15 @@ cmake -S . -B ~/ss-v4-ml/build -DCMAKE_BUILD_TYPE=Release -DSMARTSYNTH_BUILD_PLU
 ```bash
 ~/ss-v4-ml/venv/bin/python -m pytest ml/tests
 ```
+
+Testler dosya dosya ayrı süreçlerde de çalışır. Ezber testi (yaklaşık 3 ve 8 dakika, M2):
+
+```bash
+python ml/train.py model=regression train=SET val=SET2 out=RUN --limit 64 batch=32 steps=600 warmup=50 val_every=300 ema=0.99
+```
+```bash
+python ml/train.py model=flow train=SET val=SET2 out=RUN --limit 64 batch=32 steps=1200 warmup=50 val_every=600 ema=0.99 lr=0.0006
+```
+```bash
+python ml/evaluate.py --run RUN --test SET --checkpoint last
+```
