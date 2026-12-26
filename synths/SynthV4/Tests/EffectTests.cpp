@@ -310,11 +310,16 @@ TEST(Ui, tripleBufferNeverTears) {
     struct Block { std::array<int, 4000> v{}; };
     auto buffer = std::make_unique<TripleBuffer<Block>>();
     std::atomic<bool> done{false};
+    std::atomic<int> seen{0};
     std::thread writer([&] {
-        for (int n = 1; n <= 60000; ++n) { buffer->back().v.fill(n); buffer->publish(); }
+        for (int n = 1; n <= 60000; ++n) {
+            buffer->back().v.fill(n);
+            buffer->publish();
+            if (n % 1000 == 0) while (seen < n / 1000) std::this_thread::yield(); // so that the two really overlap, however busy the machine is
+        }
         done = true;
     });
-    int last = 0, seen = 0;
+    int last = 0;
     bool torn = false, backwards = false;
     while (!done) {
         if (!buffer->fetch()) continue;
@@ -326,7 +331,7 @@ TEST(Ui, tripleBufferNeverTears) {
     }
     writer.join();
     if (buffer->fetch()) last = buffer->front().v[0];
-    CHECK(!torn && !backwards && seen > 10);
+    CHECK(!torn && !backwards);
     CHECK_EQ(last, 60000);
 }
 

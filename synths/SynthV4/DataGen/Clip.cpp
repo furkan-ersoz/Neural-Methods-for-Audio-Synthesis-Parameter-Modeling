@@ -2,6 +2,7 @@
 #include "SynthEngine.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #if defined(__SSE__)
@@ -53,6 +54,10 @@ Candidate drawCandidate(Character character, Rng& rng) {
     c.note = kLowestNote + (int) (rng.next() * (float) (kHighestNote - kLowestNote + 1));
     c.duration = kShortestNote + rng.next() * (kLongestNote - kShortestNote);
     return c;
+}
+
+double fundamental(const Candidate& c) {
+    return 440 * std::exp2((c.note + (double) c.patch[(std::size_t) P::osc_a_coarse] + (double) c.patch[(std::size_t) P::osc_a_fine] / 100 - 69) / 12);
 }
 
 ClipMaker::ClipMaker() : engine_(std::make_unique<SynthEngine>()) {
@@ -124,12 +129,16 @@ Clip ClipMaker::make(std::uint64_t masterSeed, std::uint64_t index, Character ch
     Rng rng(label.seed);
     Candidate c;
     for (std::uint32_t attempt = 0;; ++attempt) {
-        if (attempt == kMaxCandidates) throw std::runtime_error("klip " + std::to_string(index) + ": " + std::to_string(kMaxCandidates) + " adayin hepsi sessiz");
+        if (attempt == kMaxCandidates) throw std::runtime_error("klip " + std::to_string(index) + ": " + std::to_string(kMaxCandidates) + " adayin hepsi elendi");
         c = drawCandidate(character, rng);
+        label.rejected = attempt;
+        if (character == Character::dataGen && fundamental(c) < kLowestHz) {
+            clip.rejects.push_back({label.seed, attempt, (std::uint32_t) Cause::tooLow, c.note, c.duration, std::numeric_limits<float>::quiet_NaN(), c.patch});
+            continue;
+        }
         const double level = play(c, label.noteSeed);
         if (!std::isfinite(level)) throw std::runtime_error("klip " + std::to_string(index) + ": motor sonlu olmayan ses uretti");
         label.level = (float) level;
-        label.rejected = attempt;
         if (level >= kSilentDb) break;
         clip.rejects.push_back({label.seed, attempt, (std::uint32_t) causeOf(c, label.noteSeed), c.note, c.duration, (float) level, c.patch});
     }

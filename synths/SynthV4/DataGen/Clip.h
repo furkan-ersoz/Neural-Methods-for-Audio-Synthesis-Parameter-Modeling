@@ -11,6 +11,7 @@ inline constexpr int kSampleRate = 44100, kClipSamples = 4 * kSampleRate, kVeloc
 inline constexpr float kShortestNote = 0.2f, kLongestNote = 3.0f; // seconds
 inline constexpr double kSilentDb = -50, kPeakDb = -1;            // dBFS; silence is the RMS of the loudest 400 ms of the mono mix
 inline constexpr double kLoudWindow = 0.4;
+inline constexpr double kLowestHz = 30; // of oscillator A, only for the DataGen character
 inline constexpr int kMaxCandidates = 1000;
 
 constexpr int countChoices() {
@@ -20,8 +21,8 @@ constexpr int countChoices() {
 }
 inline constexpr int kNumChoices = countChoices();
 
-enum class Cause : std::uint32_t { slowAttack, filter, levelModulation, other };
-inline constexpr const char* kCauseNames[] = {"slow_attack", "filter", "level_modulation", "other"};
+enum class Cause : std::uint32_t { slowAttack, filter, levelModulation, other, tooLow };
+inline constexpr const char* kCauseNames[] = {"slow_attack", "filter", "level_modulation", "other", "too_low"};
 
 // Both records are written to disk as they are.
 struct Label {
@@ -36,7 +37,7 @@ struct Reject {
     std::uint64_t seed;
     std::uint32_t attempt, cause;
     std::int32_t note;
-    float duration, level;
+    float duration, level; // no level when too low: it was never played
     std::array<float, kNumPatchParams> values;
 };
 static_assert(sizeof(Label) == 8 + 4 * (6 + 2 * kNumPatchParams + kNumChoices));
@@ -44,6 +45,7 @@ static_assert(sizeof(Reject) == 8 + 4 * (5 + kNumPatchParams));
 
 struct Candidate { Patch patch; int note; float duration; };
 Candidate drawCandidate(Character, Rng&);
+double fundamental(const Candidate&); // Hz of oscillator A without modulation
 std::uint64_t clipSeed(std::uint64_t masterSeed, std::uint64_t index);
 
 struct Clip {

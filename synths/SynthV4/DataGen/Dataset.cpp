@@ -208,6 +208,7 @@ std::string manifestText(const Settings& s) {
       << "  \"clips_per_shard\": " << s.clipsPerShard << ",\n  \"shards\": " << numShards(s) << ",\n"
       << "  \"sample_rate\": " << kSampleRate << ",\n  \"clip_samples\": " << kClipSamples << ",\n  \"note_range\": [" << kLowestNote << ", " << kHighestNote << "],\n"
       << "  \"note_seconds\": [" << number(kShortestNote) << ", " << number(kLongestNote) << "],\n  \"velocity\": " << kVelocity << ",\n"
+      << "  \"lowest_hz\": " << (s.character == Character::dataGen ? number(kLowestHz) : "null") << ",\n"
       << "  \"silent_dbfs\": " << kSilentDb << ",\n  \"silent_window_seconds\": " << kLoudWindow << ",\n  \"peak_dbfs\": " << kPeakDb << ",\n  \"full_scale\": 32768,\n"
       << "  \"audio_dtype\": \"<i2\",\n  \"audio_shape\": [\"clip\", \"channel\", \"sample\"],\n"
       << "  \"label_fields\": " << fields({{"seed", "<u8", 1}, {"note_seed", "<u4", 1}, {"rejected", "<u4", 1}, {"note", "<i4", 1}, {"duration", "<f4", 1}, {"gain", "<f4", 1}, {"level", "<f4", 1}, {"values", "<f4", kNumPatchParams}, {"knobs", "<f4", kNumPatchParams}, {"choices", "<i4", kNumChoices}}) << ",\n"

@@ -254,7 +254,7 @@ TEST(DataGen, candidatesAreEven) {
     even(times);
 }
 
-TEST(DataGen, silentCandidatesAreReplacedWhole) {
+TEST(DataGen, rejectedCandidatesAreReplacedWhole) {
     const Folder folder;
     const auto s = settings(folder.path / "set", 200, 1, 100);
     generate(s, threads(kThreads));
@@ -267,11 +267,43 @@ TEST(DataGen, silentCandidatesAreReplacedWhole) {
             const auto c = drawCandidate(Character::dataGen, rng);
             if (k == label.rejected) { CHECK(c.patch == label.values && c.note == label.note && c.duration == label.duration); break; }
             const auto& r = set.rejects[at++];
-            CHECK(r.seed == label.seed && r.attempt == k && r.level < -50 && r.cause < 4);
+            CHECK(r.seed == label.seed && r.attempt == k);
+            const bool low = fundamental(c) < 30;
+            CHECK_EQ(r.cause == (std::uint32_t) Cause::tooLow, low);
+            CHECK(low ? std::isnan(r.level) : r.level < -50 && r.cause < 4);
             CHECK(c.patch == r.values && c.note == r.note && c.duration == r.duration);
         }
     }
     CHECK_EQ(at, set.rejects.size());
+}
+
+TEST(DataGen, lowNotesAreLeftOutOnlyOfDataGen) {
+    const auto hz = [](int note, float coarse, float fine) {
+        Candidate c{{}, note, 1};
+        c.patch[(size_t) ParamId::osc_a_coarse] = coarse;
+        c.patch[(size_t) ParamId::osc_a_fine] = fine;
+        return fundamental(c);
+    };
+    CHECK_NEAR(hz(69, 0, 0), 440, 1e-9);
+    CHECK_NEAR(hz(60, -3, 0), 220, 1e-9);
+    CHECK_NEAR(hz(24, -1, 0), 30.868, 0.001);
+    CHECK(hz(24, -1, -50) < 30 && hz(24, -1, -48) > 30 && hz(24, -2, 0) < 30);
+
+    ClipMaker maker;
+    int low = 0;
+    for (std::uint64_t i = 0; i < 100; ++i) {
+        const auto label = maker.make(5, i, Character::dataGen, 1).label;
+        CHECK(fundamental({label.values, label.note, label.duration}) >= 30);
+        const auto clip = maker.make(5, i, Character::random, 1);
+        low += fundamental({clip.label.values, clip.label.note, clip.label.duration}) < 30;
+        for (const auto& r : clip.rejects) CHECK(r.cause != (std::uint32_t) Cause::tooLow);
+    }
+    CHECK(low > 0);
+
+    auto s = settings("unused", 1);
+    CHECK(manifestText(s).find("\"lowest_hz\": 30,") != std::string::npos);
+    s.character = Character::random;
+    CHECK(manifestText(s).find("\"lowest_hz\": null,") != std::string::npos);
 }
 
 TEST(DataGen, everyClipHasItsOwnNoise) {

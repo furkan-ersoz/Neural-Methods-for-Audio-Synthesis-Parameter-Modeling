@@ -42,6 +42,9 @@ def check(folder, channels):
         assert h == int(t[111]), i
         assert audio.shape == (channels, 176400) and audio.dtype == np.float32
         assert np.array_equal(audio * 32768, data.raw(i))
+    note, coarse, fine = data.rejects["note"], *(data.rejects["values"][:, names.index(n)] for n in ("osc_a_coarse", "osc_a_fine"))
+    low = 440 * 2 ** ((note + coarse + fine / 100 - 69) / 12) < data.manifest["lowest_hz"]
+    assert data.reject_counts["too_low"] == low.sum() > 0 and sum(data.reject_counts.values()) == len(data.rejects)
     return data
 
 

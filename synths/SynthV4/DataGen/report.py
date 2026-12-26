@@ -11,7 +11,7 @@ import numpy as np
 from reader import Dataset
 
 BLUE, INK, MUTED, LINE, SURFACE = "#257de0", "#191919", "#666666", "#dddddd", "#ffffff"
-CAUSES = {"slow_attack": "yavaş attack", "filter": "filtre kesiyor", "level_modulation": "seviye modülasyonu", "other": "diğer"}
+CAUSES = {"slow_attack": "yavaş attack", "filter": "filtre kesiyor", "level_modulation": "seviye modülasyonu", "other": "diğer", "too_low": "30 Hz altı"}
 
 
 def switched_on(data, values):
@@ -80,14 +80,15 @@ def main():
     values, knobs = labels["values"], labels["knobs"]
     on, extra = switched_on(data, values)
     drawn = len(labels) + len(rejects)
-    causes = np.bincount(rejects["cause"], minlength=len(m["reject_causes"]))
+    causes, low = data.reject_counts, data.reject_counts.get("too_low", 0)
+    share = lambda n: f"{n} tanesi (%{turkish(100 * n / drawn)})"
     seconds = m["clip_samples"] / m["sample_rate"]
 
     head = f"{m['synth']} veri seti, {len(data)} klip"
     text = (f"{seconds:g} sn, {turkish(m['sample_rate'] / 1000)} kHz, {'mono' if m['channels'] == 1 else 'stereo'}, karakter {m['character']}, seed {m['seed']}, sürüm {m['git_commit'][:10]}{'-dirty' if 'dirty' in m['git_commit'] else ''}\n"
-            f"Çekilen {drawn} adayın {len(rejects)} tanesi (%{turkish(100 * len(rejects) / drawn)}) sessiz olduğu için elendi. Bir klip için en çok {labels['rejected'].max()} aday elendi.")
+            f"Çekilen {drawn} adayın {share(len(rejects) - low)} sessiz, {share(low)} çok pes olduğu için elendi. Bir klip için en çok {labels['rejected'].max()} aday elendi.")
     print(head + "\n" + text)
-    print("Eleme nedenleri: " + ", ".join(f"{CAUSES[c]} {n}" for c, n in zip(m["reject_causes"], causes)))
+    print("Eleme nedenleri: " + ", ".join(f"{CAUSES[c]} {n}" for c, n in causes.items()))
     print("Açık modüller: " + ", ".join(f"{k} {100 * v.mean():.0f}%" for k, v in {**on, **extra}.items()))
     print(f"Ham seviye: ortanca {np.median(labels['level']):.1f} dBFS, %5 {np.percentile(labels['level'], 5):.1f}, %95 {np.percentile(labels['level'], 95):.1f}")
     print(f"Kazanç: ortanca {np.median(20 * np.log10(labels['gain'])):.1f} dB, en çok {20 * np.log10(labels['gain'].max()):.1f} dB")
@@ -116,7 +117,7 @@ def main():
     columns(ax, np.histogram(labels["level"], edges)[0], [(i - 0.5, f"{e:.0f}") for i, e in enumerate(edges) if e % 10 == 0])
     style(ax, "Kazançtan önceki seviye (dBFS, en gür 400 ms)")
     ax = fig.add_subplot(top[4])
-    rows(ax, [CAUSES[c] for c in m["reject_causes"]], causes / max(1, causes.sum()), [str(n) for n in causes])
+    rows(ax, [CAUSES[c] for c in causes], [n / max(1, len(rejects)) for n in causes.values()], [str(n) for n in causes.values()])
     style(ax, f"Eleme nedenleri ({len(rejects)} aday)")
     ax.spines["bottom"].set_visible(False)
 

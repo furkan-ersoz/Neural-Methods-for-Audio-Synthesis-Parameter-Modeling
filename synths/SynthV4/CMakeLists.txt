@@ -43,13 +43,13 @@ add_library(SynthV4Engine STATIC
         Engine/WavetableBank.cpp)
 target_include_directories(SynthV4Engine PUBLIC Engine ${SSV4_GENERATED})
 target_compile_features(SynthV4Engine PUBLIC cxx_std_17)
-target_compile_options(SynthV4Engine PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
+target_compile_options(SynthV4Engine PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3> $<$<CONFIG:Debug>:-O2>) # -O0 cannot play ten voices in real time
 
 # ─── Rastgele patch (JUCE'siz; veri üretici de bunu kullanacak) ──────────────
 add_library(SynthV4Random STATIC Random/Characters.cpp)
 target_include_directories(SynthV4Random PUBLIC Random)
 target_link_libraries(SynthV4Random PUBLIC SynthV4Engine)
-target_compile_options(SynthV4Random PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3>)
+target_compile_options(SynthV4Random PRIVATE -Wall -Wextra -Wshadow -Wconversion -Werror $<$<CONFIG:Release>:-O3> $<$<CONFIG:Debug>:-O2>)
 
 # ─── Veri üretici (JUCE'siz) ─────────────────────────────────────────────────
 find_package(Threads REQUIRED)
@@ -92,7 +92,7 @@ endforeach()
 add_executable(SynthV4DataGenTests Tests/TestMain.cpp Tests/DataGenTests.cpp)
 target_compile_options(SynthV4DataGenTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4DataGenTests PRIVATE SynthV4DataGenLib)
-foreach(name labelReplaysTheSameSound threadsDoNotChangeTheFiles interruptedRunContinues damagedShardsAreMadeAgain smallSetIsTheStartOfALargeOne orderDoesNotMatter clipsAreHeardFiniteAndNotClipped monoAndStereoAreTheSameSet candidatesAreEven silentCandidatesAreReplacedWhole everyClipHasItsOwnNoise refusesWhatItCannotDo writesTheFirstClipsAsWav)
+foreach(name labelReplaysTheSameSound threadsDoNotChangeTheFiles interruptedRunContinues damagedShardsAreMadeAgain smallSetIsTheStartOfALargeOne orderDoesNotMatter clipsAreHeardFiniteAndNotClipped monoAndStereoAreTheSameSet candidatesAreEven rejectedCandidatesAreReplacedWhole lowNotesAreLeftOutOnlyOfDataGen everyClipHasItsOwnNoise refusesWhatItCannotDo writesTheFirstClipsAsWav)
     add_test(NAME DataGen.${name} COMMAND SynthV4DataGenTests DataGen.${name})
 endforeach()
 find_program(SSV4_PYTHON python3 DOC "NumPy ve matplotlib kurulu Python")

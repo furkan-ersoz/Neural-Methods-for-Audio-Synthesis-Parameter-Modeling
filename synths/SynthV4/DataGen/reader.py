@@ -52,6 +52,10 @@ class Dataset:
         self.labels, self.rejects = np.concatenate(labels), np.concatenate(rejects)
         if len(self.rejects) != self.labels["rejected"].sum():
             raise ValueError(f"{folder}: elenen aday sayisi etiketlerle uyusmuyor")
+        counts = np.bincount(self.rejects["cause"], minlength=len(m["reject_causes"]))
+        if len(counts) != len(m["reject_causes"]):
+            raise ValueError(f"{folder}: bilinmeyen eleme nedeni")
+        self.reject_counts = dict(zip(m["reject_causes"], counts.tolist()))
 
     def __len__(self):
         return len(self.labels)
