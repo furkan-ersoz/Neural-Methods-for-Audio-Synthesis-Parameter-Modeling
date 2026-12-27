@@ -92,7 +92,7 @@ endforeach()
 add_executable(SynthV4DataGenTests Tests/TestMain.cpp Tests/DataGenTests.cpp)
 target_compile_options(SynthV4DataGenTests PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
 target_link_libraries(SynthV4DataGenTests PRIVATE SynthV4DataGenLib)
-foreach(name labelReplaysTheSameSound threadsDoNotChangeTheFiles interruptedRunContinues damagedShardsAreMadeAgain smallSetIsTheStartOfALargeOne orderDoesNotMatter clipsAreHeardFiniteAndNotClipped monoAndStereoAreTheSameSet candidatesAreEven rejectedCandidatesAreReplacedWhole lowNotesAreLeftOutOnlyOfDataGen everyClipHasItsOwnNoise refusesWhatItCannotDo writesTheFirstClipsAsWav)
+foreach(name labelReplaysTheSameSound threadsDoNotChangeTheFiles interruptedRunContinues damagedShardsAreMadeAgain smallSetIsTheStartOfALargeOne orderDoesNotMatter clipsAreHeardFiniteAndNotClipped monoAndStereoAreTheSameSet candidatesAreEven rejectedCandidatesAreReplacedWhole lowNotesAreLeftOutOnlyOfDataGen everyClipHasItsOwnNoise writesIntoARepoOnlyWhereGitIgnores refusesWhatItCannotDo writesTheFirstClipsAsWav)
     add_test(NAME DataGen.${name} COMMAND SynthV4DataGenTests DataGen.${name})
 endforeach()
 find_program(SSV4_PYTHON python3 DOC "NumPy ve matplotlib kurulu Python")
@@ -109,11 +109,10 @@ juce_add_plugin(SynthV4Plugin
         BUNDLE_ID com.smartsynth.synthv4
         PLUGIN_MANUFACTURER_CODE Smsy
         PLUGIN_CODE SsV4
-        FORMATS VST3 AU Standalone
+        FORMATS VST3 Standalone
         IS_SYNTH TRUE
         NEEDS_MIDI_INPUT TRUE
         VST3_CATEGORIES Instrument Synth
-        AU_MAIN_TYPE kAudioUnitType_MusicDevice
         COPY_PLUGIN_AFTER_BUILD TRUE)
 target_sources(SynthV4Plugin PRIVATE
         Plugin/PluginProcessor.cpp

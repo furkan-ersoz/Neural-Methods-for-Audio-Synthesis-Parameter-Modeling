@@ -195,6 +195,6 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 - Mac ve Linux'ta üretilen setler bit bit aynı olmayabilir, matematik kütüphaneleri farklı.
 - Random karakterlerinin tınısı kulakla dinlenmedi; bas, lead ve pad farkı ölçümle doğrulandı.
 - Gerçek pencere testinde (`Device.aNewPatchNeverBlocksTheWindow`, elle çalıştırılır) arada tek bir kare 16 ms sınırını aşıyor (18–24 ms). Yakalanan örnekte bizim işimiz 10,4 ms, kalanı sistemin bekletmesiydi. Sınır gevşetilmedi.
-- Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor, `auval` geçiyor.
+- Cubase'de açılış ve çalma denenmedi. VST3'ü bir test programı host gibi yüklüyor.
 - Standalone penceresinin açıldığı ve boyutu görüldü, ekran kaydı izni olmadığı için fotoğrafı çekilemedi. Görünüm, aynı arayüzün program içi görüntüsünden incelendi.
 - `SMARTSYNTH_BUILD_LEGACY=ON` yalnızca yapılandırıldı, V1–V3 derlenmedi.

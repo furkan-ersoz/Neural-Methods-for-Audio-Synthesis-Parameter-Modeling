@@ -57,18 +57,18 @@ CLIPS=100000 LIMIT=30000 bash ml/runpod.sh all steps=100000
 **Sonuçları Mac'e indir** (adres ve port pod'un Connect sayfasında):
 
 ```bash
-scp -r -P PORT root@ADRES:/workspace/ssv4/runs/flow-10000 ~/ss-v4-ml/runs/
+scp -r -P PORT root@ADRES:/workspace/ssv4/runs/flow-10000 synths/SynthV4/local/runs/
 ```
 
 ## Mac
 
-Ortam, veri ve çalışmalar `~/ss-v4-ml/` altında durur, repo içinde değil.
+Setler `synths/SynthV4/local/data/`, çalışmalar `synths/SynthV4/local/runs/` altında durur; git o klasörü yok sayar. Yalnızca Python ortamı `~/ss-v4-ml/venv` içindedir: T7 exFAT, sembolik bağ desteklemiyor. Ölçüm, motoru `cmake-build-release` içinden çalıştırır; başka yer için `SSV4_BUILD`.
 
 ```bash
 uv venv --python 3.11 ~/ss-v4-ml/venv && uv pip install --python ~/ss-v4-ml/venv/bin/python torch==2.9.1 -r ml/requirements.txt
 ```
 ```bash
-cmake -S . -B ~/ss-v4-ml/build -DCMAKE_BUILD_TYPE=Release -DSMARTSYNTH_BUILD_PLUGIN=OFF && cmake --build ~/ss-v4-ml/build -j8
+cmake -S . -B cmake-build-release -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release && cmake --build cmake-build-release -j8 --target SynthV4Render SynthV4DataGen SynthV4DataGenTests
 ```
 ```bash
 ~/ss-v4-ml/venv/bin/python -m pytest ml/tests

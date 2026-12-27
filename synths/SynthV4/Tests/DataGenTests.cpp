@@ -313,6 +313,19 @@ TEST(DataGen, everyClipHasItsOwnNoise) {
     CHECK_EQ(seeds.size(), 100u);
 }
 
+TEST(DataGen, writesIntoARepoOnlyWhereGitIgnores) {
+    const Folder folder;
+    const auto repo = folder.path / "a repo";
+    fs::create_directories(repo / "local");
+    CHECK_EQ(std::system(("git init -q '" + repo.string() + "'").c_str()), 0);
+    std::ofstream(repo / "local" / ".gitignore") << "*\n";
+    const auto tracked = settings(repo / "sets" / "x", 5), ignored = settings(repo / "local" / "data" / "x", 5);
+    CHECK(errorOf(tracked).find("git") != std::string::npos);
+    CHECK(!fs::exists(repo / "sets"));
+    CHECK_EQ(errorOf(ignored), std::string());
+    CHECK(shardIsDone(ignored, 0));
+}
+
 TEST(DataGen, refusesWhatItCannotDo) {
     const Folder folder;
     const auto s = settings(folder.path / "set", 20);

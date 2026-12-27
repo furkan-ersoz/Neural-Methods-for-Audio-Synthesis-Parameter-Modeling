@@ -51,7 +51,7 @@ G1 ve G2 küçük düzeltmeler, Faz 1'de test ederken gerekecek.
 
 ## Faz 5: gerçek dünya ve yayın
 - [ ] Stem ayırma
-- [ ] AU formatı, imzalama, ONNX Runtime'ı pakete gömme (şu an Homebrew yoluna bağlı)
+- [ ] İmzalama, ONNX Runtime'ı pakete gömme (şu an Homebrew yoluna bağlı)
 - [ ] Beta testçiler, demo videosu
 
 ## Karar bekleyenler

@@ -10,7 +10,7 @@ from data import SCHEMA
 from reader import schema_digest
 
 THREADS = os.environ.get("RUNPOD_CPU_COUNT") or str(os.cpu_count())  # konteynerde os.cpu_count() bütün sunucuyu sayar
-BUILD = Path(os.environ.get("SSV4_BUILD", Path.home() / "ss-v4-ml" / "build"))
+BUILD = Path(os.environ.get("SSV4_BUILD", Path(__file__).resolve().parents[1] / "cmake-build-release"))
 
 
 def render(values, note, duration, note_seed, channels=1, samples=176400):

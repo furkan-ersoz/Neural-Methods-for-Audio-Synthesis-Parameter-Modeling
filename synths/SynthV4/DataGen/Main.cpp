@@ -13,7 +13,7 @@ namespace {
 
 constexpr const char* kUsage =
     "SynthV4DataGen --out KLASOR --clips N [secenekler]\n"
-    "  --out KLASOR           cikti klasoru, bir git deposunun icinde olamaz\n"
+    "  --out KLASOR           cikti klasoru; git deposunun icindeyse git'in yok saydigi bir yer olmali\n"
     "  --clips N              klip sayisi\n"
     "  --seed N               ana seed (1)\n"
     "  --channels mono|stereo (mono)\n"

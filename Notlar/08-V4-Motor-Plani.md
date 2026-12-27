@@ -80,10 +80,10 @@ Birim, aralık, eğri ve varsayılanların tek kaynağı `synths/SynthV4/schema/
 - Wavetable kareleri ve warp miktarı gürlüğü değiştirmez. Telafi 20 kHz altına göre hesaplanır.
 - Dinleme örnekleri: `SynthV4RenderSamples <klasör>`, işlem yükü: `SynthV4RenderSamples --bench`.
 
-Derleme klasörü `~/ss-v4-build` (repo exFAT diskte):
+Derleme klasörü `cmake-build-release`, CLion'daki Release profiliyle aynı:
 
 ```bash
-cmake -S . -B ~/ss-v4-build -DCMAKE_BUILD_TYPE=Release && cmake --build ~/ss-v4-build -j7 && ctest --test-dir ~/ss-v4-build -j4
+cmake -S . -B cmake-build-release -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release && cmake --build cmake-build-release -j7 && ctest --test-dir cmake-build-release -j4
 ```
 
 V1–V3, şablon ve DataGenerator için `-DSMARTSYNTH_BUILD_LEGACY=ON`.
@@ -162,16 +162,16 @@ Motor bitince ayrı bir promptla başlar.
 - 8 tablonun son listesi Faz C'de dinleyerek kesinleşir
 
 ## Test komutları
-- Bütün testler: `ctest --test-dir ~/ss-v4-build -j7`
-- Gerçek ses kartı ve ekranla (kısa bir nota duyulur): `~/ss-v4-build/synths/SynthV4/SynthV4PluginTests Device.`
-- Duyulurluk ölçümü (45 sn): `~/ss-v4-build/synths/SynthV4/SynthV4Audibility`
-- Dinleme WAV'ları: `~/ss-v4-build/synths/SynthV4/SynthV4RenderSamples synths/SynthV4/listening`
+- Bütün testler: `ctest --test-dir cmake-build-release -j7`
+- Gerçek ses kartı ve ekranla (kısa bir nota duyulur): `cmake-build-release/synths/SynthV4/SynthV4PluginTests Device.`
+- Duyulurluk ölçümü (45 sn): `cmake-build-release/synths/SynthV4/SynthV4Audibility`
+- Dinleme WAV'ları: `cmake-build-release/synths/SynthV4/SynthV4RenderSamples synths/SynthV4/listening`
 
 ## Veri üretici
 ```bash
-cmake -S . -B ~/ss-v4-datagen-build -DCMAKE_BUILD_TYPE=Release -DSMARTSYNTH_BUILD_PLUGIN=OFF && cmake --build ~/ss-v4-datagen-build -j7
-~/ss-v4-datagen-build/synths/SynthV4/SynthV4DataGen --out ~/ss-v4-data/deneme --clips 1000 --wav 20
-python3 synths/SynthV4/DataGen/report.py ~/ss-v4-data/deneme
+cmake --build cmake-build-release -j7 --target SynthV4DataGen
+cmake-build-release/synths/SynthV4/SynthV4DataGen --out synths/SynthV4/local/data/deneme --clips 1000 --wav 20
+python3 synths/SynthV4/DataGen/report.py synths/SynthV4/local/data/deneme
 ```
 RunPod'da: `synths/SynthV4/DataGen/runpod.sh --out /workspace/set --clips 100000`
 

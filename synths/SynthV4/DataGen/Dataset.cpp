@@ -11,11 +11,15 @@
 #include <fcntl.h>
 #include <fstream>
 #include <mutex>
+#include <spawn.h>
 #include <sstream>
 #include <stdexcept>
 #include <sys/file.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
+
+extern char** environ;
 
 namespace ssv4::datagen {
 
@@ -94,13 +98,30 @@ std::string fields(std::initializer_list<std::tuple<const char*, const char*, in
     return "[" + s + "]";
 }
 
+// Asks git itself. No git, or any error: not ignored.
+bool gitIgnores(const fs::path& repo, const fs::path& path) {
+    const std::string at = repo.string(), what = path.string();
+    const char* const args[] = {"git", "-C", at.c_str(), "check-ignore", "-q", "--", what.c_str(), nullptr};
+    posix_spawn_file_actions_t files;
+    posix_spawn_file_actions_init(&files);
+    posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    pid_t child = 0;
+    const int failed = ::posix_spawnp(&child, "git", &files, nullptr, const_cast<char* const*>(args), environ);
+    posix_spawn_file_actions_destroy(&files);
+    if (failed != 0) return false;
+    int status = 0;
+    while (::waitpid(child, &status, 0) < 0) if (errno != EINTR) return false;
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 void checkSettings(const Settings& s, const RunOptions& o) {
     if (s.out.empty()) fail("cikti klasoru verilmedi");
     if (s.clips == 0) fail("klip sayisi verilmedi");
     if (s.channels != 1 && s.channels != 2) fail("kanal sayisi 1 veya 2 olmali");
     if (s.clipsPerShard < 1 || o.threads < 1) fail("parca boyu ve thread sayisi en az 1 olmali");
-    for (auto p = fs::weakly_canonical(fs::absolute(s.out));; p = p.parent_path()) {
-        if (fs::exists(p / ".git")) fail(s.out.string() + ": bir git deposunun icinde, baska bir klasor sec");
+    const auto place = fs::weakly_canonical(fs::absolute(s.out));
+    for (auto p = place;; p = p.parent_path()) {
+        if (fs::exists(p / ".git") && !gitIgnores(p, place)) fail(s.out.string() + ": bir git deposunun icinde ve git onu yok saymiyor, baska bir klasor sec");
         if (p == p.parent_path()) break;
     }
     if (!fs::exists(s.out)) return;
