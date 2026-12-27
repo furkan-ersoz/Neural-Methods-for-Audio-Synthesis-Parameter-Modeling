@@ -47,7 +47,6 @@ if __name__ == "__main__":
             jobs.append((labels["note"][i], path))
     found, _ = in_plugin(args.model, jobs, noise, out)
     (out / "found.json").write_text(json.dumps(found))
-    assert all(r["skipped"] == 0 for r in found) or max(args.pads) >= 100
 
     best = [r["candidates"][r["best"]] for r in found]
     values, seconds, note = np.array([b["values"] for b in best]), np.array([b["seconds"] for b in best]), np.tile(labels["note"], len(args.pads))
@@ -60,6 +59,7 @@ if __name__ == "__main__":
     true = labels["values"][:, k].astype(np.float64)
     attack, cloud = values[:, k].reshape(shape), np.array([[c["values"][k] for c in r["candidates"]] for r in found]).reshape(*shape, CANDIDATES)
     shown, real = np.array([b["db"] for b in best]).reshape(shape), true_db.reshape(shape)
+    print("plugin'in kestigi, ms:", {pad: (np.array([r["skipped"] for r in found]).reshape(len(args.pads), -1)[n].mean() * 1000).round(1) for n, pad in enumerate(args.pads)})
     print("sessizlik | attack ms, ortanca (secilen / 16 aday) | attack knob hatasi | knob kaymasi, 16 aday | panelin dB'si | asil klibe dB | fark (standart hata)")
     print(f"etiket    | {np.median(true):7.1f}")
     for n, pad in enumerate(args.pads):

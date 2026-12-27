@@ -6,10 +6,9 @@ namespace ssv4 {
 
 namespace {
 
-// Silence at the start is cut only when it is too long to be a slow attack: of 1000 training clips none stays below
-// -80 dB for 100 ms or below -60 dB for 200 ms.
-struct Silence { double db, seconds; };
-constexpr Silence kSilences[] = {{-80, 0.1}, {-60, 0.2}};
+// A start below this level, relative to the peak, is cut when it lasts this long: even 10 ms make a fast attack look
+// slow. 15 of 1100 training clips start that quietly themselves. A higher level would cut real slow attacks.
+constexpr double kSilenceDb = -80, kSilenceSeconds = 0.005;
 
 size_t firstAbove(const std::vector<float>& x, double level) {
     return (size_t) (std::find_if(x.begin(), x.end(), [&](float v) { return std::abs((double) v) >= level; }) - x.begin());
@@ -46,9 +45,8 @@ PreparedTarget prepareTarget(const std::vector<float>& mono, double rate, double
     PreparedTarget out;
     const double top = (double) peakOf(mono);
     if (!(top > (double) silent)) return out;
-    size_t start = 0;
-    for (const auto& s : kSilences)
-        if (const auto at = firstAbove(mono, top * std::pow(10.0, s.db / 20)); (double) at >= s.seconds * rate) start = std::max(start, at);
+    size_t start = firstAbove(mono, top * std::pow(10.0, kSilenceDb / 20));
+    if ((double) start < kSilenceSeconds * rate) start = 0;
     out.skipped = (double) start / rate;
 
     const auto wanted = (size_t) samples, left = mono.size() - start;

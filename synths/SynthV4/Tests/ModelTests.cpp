@@ -59,12 +59,14 @@ Patch knobs(Rig& rig) {
 
 } // namespace
 
+// The clips of deneme-100. Three of them start below -80 dB for 5 ms or more; those lose that start and nothing else.
 TEST(Target, trainingClipsPassBitForBit) {
     const TempFolder temp;
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
     datagen::ClipMaker maker;
-    for (std::uint64_t i = 0; i < 40; ++i) {
+    int cut = 0;
+    for (std::uint64_t i = 0; i < 100; ++i) {
         const auto clip = maker.make(4, i, Character::dataGen, 1);
         juce::AudioBuffer<float> audio(1, kSamples);
         std::vector<int> whole((size_t) kSamples); // as integers, so that writing rounds nothing
@@ -84,11 +86,42 @@ TEST(Target, trainingClipsPassBitForBit) {
         CHECK(data != nullptr);
         if (data == nullptr) return;
         const auto ready = prepareTarget(data->mono, data->rate, kRate, kSamples, -1);
-        CHECK_EQ(ready.skipped, 0.0);
+        const float top = audio.getMagnitude(0, kSamples);
+        int start = 0;
+        while (std::abs(audio.getSample(0, start)) < 1e-4f * top) ++start;
+        if (start < 221) start = 0; // 5 ms
+        cut += start > 0;
+        CHECK_NEAR(ready.skipped, start / kRate, 1e-9);
         CHECK_EQ(ready.sound.size(), (size_t) kSamples);
         int changed = 0;
-        for (int k = 0; k < kSamples; ++k) changed += ready.sound[(size_t) k] != audio.getSample(0, k);
+        for (int k = 0; k < kSamples; ++k) changed += ready.sound[(size_t) k] != (k + start < kSamples ? audio.getSample(0, k + start) : 0.0f);
         CHECK_MSG(changed == 0, "klip " + std::to_string(i) + ": " + std::to_string(changed));
+        if (i == 45) CHECK_NEAR(ready.skipped, 0.0137, 0.0001); // 256 ms below -60 dB are its attack, not silence
+    }
+    CHECK_EQ(cut, 3);
+}
+
+TEST(Target, silenceInFrontChangesNothing) {
+    datagen::ClipMaker maker;
+    for (std::uint64_t i = 0; i < 20; ++i) {
+        const auto clip = maker.make(4, i, Character::dataGen, 1);
+        std::vector<float> sound((size_t) kSamples);
+        for (int k = 0; k < kSamples; ++k) sound[(size_t) k] = (float) clip.audio[(size_t) k] / 32768.0f;
+        std::vector<float> first;
+        for (const int pad : {441, 1323, 3528}) { // 10, 30 and 80 ms
+            auto late = sound;
+            late.insert(late.begin(), (size_t) pad, 0.0f);
+            const auto ready = prepareTarget(late, kRate, kRate, kSamples, -1);
+            CHECK(ready.skipped >= pad / kRate && ready.skipped < pad / kRate + 0.005);
+            if (first.empty()) first = ready.sound;
+            CHECK(ready.sound == first);
+        }
+    }
+    const std::vector<float> beep(1000, 0.5f);
+    for (const int pad : {220, 221}) {
+        auto late = beep;
+        late.insert(late.begin(), (size_t) pad, 0.0f);
+        CHECK_NEAR(prepareTarget(late, kRate, kRate, kSamples, -1).skipped, pad == 221 ? 221 / kRate : 0.0, 1e-9);
     }
 }
 

@@ -24,12 +24,19 @@ def noise_for(clips, spec):
     return np.stack([np.random.default_rng(i).standard_normal((CANDIDATES, size)).astype(np.float32) for i in range(clips)])
 
 
-def in_python(data, clips, model, spec, noise):
-    """Aday başına değerler, süreler ve dB: [klip, aday, ...]"""
+def heard(data, i, skipped):
+    """Klibin, plugin baştaki sessizliği kestikten sonraki hali."""
+    audio = np.ascontiguousarray(read_audio(data, i), np.float32)
+    cut = round(skipped * data.manifest["sample_rate"])
+    return np.concatenate([audio[:, cut:], np.zeros_like(audio[:, :cut])], 1)
+
+
+def in_python(data, clips, model, spec, noise, skipped=None):
+    """Aday başına değerler, süreler ve dB: [klip, aday, ...]. clips: sayı ya da klip numaraları."""
     sessions, log_mel = open_sessions(model), LogMel(**{k: v for k, v in spec["mel"].items() if k != "inside"})
     values, seconds, db = [], [], []
-    for i in range(clips):
-        audio, note = np.ascontiguousarray(read_audio(data, i), np.float32), int(data.labels["note"][i])
+    for i in range(clips) if isinstance(clips, int) else clips:
+        audio, note = heard(data, i, skipped[i] if skipped is not None else 0), int(data.labels["note"][i])
         _, v, s = search(model, audio[None], np.array([note]), noise[i], spec, sessions)()
         sounds = to_audio(render(v, np.full(len(v), note), s, np.full(len(v), NOTE_SEED))[0], "cpu")
         values.append(v)
@@ -79,10 +86,11 @@ if __name__ == "__main__":
     data, spec, out = Dataset(args.data), json.loads((Path(args.model) / "model.json").read_text(encoding="utf-8")), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     noise, notes = noise_for(args.clips, spec), data.labels["note"][:args.clips]
-    python = in_python(data, args.clips, args.model, spec, noise)
-    np.savez(out / "python.npz", values=python[0], seconds=python[1], db=python[2])
     plugin, memory = in_plugin(args.model, list(zip(notes, wavs(args.data, args.clips))), noise, out)
     (out / "plugin.json").write_text(json.dumps({"clips": plugin, "memory": memory}))
+    python = in_python(data, args.clips, args.model, spec, noise, [r["skipped"] for r in plugin])
+    np.savez(out / "python.npz", values=python[0], seconds=python[1], db=python[2])
+    print("basi kesilen klipler (ms):", {i: round(r["skipped"] * 1000, 1) for i, r in enumerate(plugin) if r["skipped"]})
     print(compare(python, plugin, data.manifest["params"], spec["params"]))
     best = np.array([r["candidates"][r["best"]]["db"] for r in plugin])
     print(f"python {python[2].min(1).mean():.4f} dB, plugin {best.mean():.4f} dB, ortanca {np.median(best):.2f}, standart hata {best.std(ddof=1) / len(best) ** 0.5:.2f}")

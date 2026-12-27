@@ -209,37 +209,44 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 | Yalnızca seçilen patch knob'lara ulaşır, `PatchGlide` ile | Adayların hiçbiri duyulmaz |
 | Testlerdeki bellek sayacı artık thread'e özel değişken kullanmıyor | macOS'ta yeni bir thread'de ilk erişim bellek ayırıyor ve sayaç kendini çağırıp çöküyordu |
 
-**C++ ile Python** (`deneme-100`, aynı ses, nota ve gürültü): 100 klibin 99'unda aynı aday seçildi. Kalan bir klibin (45) başını plugin'in sessizlik kuralı kesti, aşağıya bak. Öteki 99 klipte parametre farkı aralığın on binde birinden, uzaklık farkı 0,09 dB'den küçük.
+**C++ ile Python** (`deneme-100`, aynı ses, nota ve gürültü): 100 klibin hepsinde aynı aday seçildi. Parametre farkı aralığın yüz binde birinden, uzaklık farkı 0,09 dB'den küçük. Başı kesilen 3 klipte Python'a da kesilmiş ses verildi.
 
 | `deneme-100`, seçilen adayın uzaklığı | Ortalama |
 |---|---|
 | Python, etiketteki nota | 4,83 dB |
-| Plugin, etiketteki nota | 4,86 dB (ortanca 4,26, standart hata 0,34) |
-| Plugin, notayı kendisi bulunca | 5,30 dB (ortanca 4,60) |
+| Plugin, etiketteki nota | 4,82 dB (ortanca 4,26, standart hata 0,33) |
+| Plugin, notayı kendisi bulunca | 5,26 dB (ortanca 4,60, standart hata 0,38) |
 | 300 bin raporu, 1000 klip | 4,75 dB |
 
-Üçüncü satır plugin'deki gerçek kullanım; etiketteki notaya göre 0,43 dB daha kötü (standart hata 0,17). 45 klipte nota bulunamadı ve 60 kullanıldı. Bulunan 55 notanın 43'ü osilatör A'nın perdesiyle uyuşuyor (oktav farkı sayılmadan, ±1 yarım ton); etiketteki notayla uyuşması beklenmez, Coarse sesi kaydırıyor.
+Üçüncü satır plugin'deki gerçek kullanım; etiketteki notaya göre 0,44 dB daha kötü. 45 klipte nota bulunamadı ve 60 kullanıldı. Bulunan 55 notanın 43'ü osilatör A'nın perdesiyle uyuşuyor (oktav farkı sayılmadan, ±1 yarım ton); etiketteki notayla uyuşması beklenmez, Coarse sesi kaydırıyor.
 
 **Süre** (M2, 100 aramanın ortancası, başka ölçüm çalışmazken): encoder 0,03 s, adımlar 2,09 s, 16 adayı çalmak 0,13 s, uzaklık 0,30 s; toplam 2,6 s, aramaların %95'i 3,3 s'nin altında. Oturumların ilk açılışı bir kez 1,7 s. **Bellek:** oturumlar açılınca 107 MB, aramalardan sonra 292 MB, en yüksek 466 MB (tek başına çalışan arama programı).
 
-**Baştaki sessizlik: kural önerisi, karar Furkan'da.** Bugünkü kural başı, −80 dB altında en az 100 ms veya −60 dB altında en az 200 ms sürerse kesiyor. İki sorunu ölçüldü:
+**Baştaki sessizlik:** ses, tepesine göre −80 dB'nin altında en az 5 ms sürerek başlıyorsa o baş kesilir. Furkan onayladı.
 
-1. Kısa sessizlik kalıyor ve sonucu bozuyor (`ml/leading_silence.py`, 20 klip, uzaklık sessizlik eklenmemiş asıl klibe göre):
+İlk kural −80 dB altında 100 ms veya −60 dB altında 200 ms istiyordu ve iki sorunu çıktı:
 
-| Eklenen | Attack hatası (knob, 0–1) | Uzaklık | Artış (standart hata) |
+1. Kısa sessizlik kalıyor ve sonucu bozuyordu (`ml/leading_silence.py`, 20 klip, uzaklık sessizlik eklenmemiş asıl klibe göre):
+
+| Eklenen | Attack hatası (knob, 0–1) | Uzaklık, ilk kural | Yeni kural |
 |---|---|---|---|
-| 0 ms | 0,024 | 4,51 dB | |
-| 10 ms | 0,119 | 4,95 dB | +0,44 (0,15) |
-| 30 ms | 0,071 | 5,64 dB | +1,13 (0,38) |
-| 80 ms | 0,095 | 6,44 dB | +1,93 (0,44) |
+| 0 ms | 0,024 | 4,51 dB | 4,51 dB |
+| 10 ms | 0,119 | 4,95 dB | 4,48 dB |
+| 30 ms | 0,071 | 5,64 dB | 4,48 dB |
+| 80 ms | 0,095 | 6,44 dB | 4,48 dB |
 
-   Bozulma en çok hızlı attack'larda: 1,7 ms'lik attack, 10 ms sessizlikle 33–37 ms çıkıyor.
+   Attack hatası sütunu ilk kuralın; yeni kuralda üç süre için de 0,026. Yeni kural 30 ms ile ölçüldü. 10 ve 80 ms'de modele giden sesin bit bit aynı olduğunu `Target.silenceInFrontChangesNothing` testi gösteriyor.
 
-2. −60 dB kolu gerçek yavaş açılışı da kesebiliyor. Klip 45, 256 ms boyunca −60 dB altında; kesilince uzaklık 8,30'dan 11,52 dB'ye çıktı. Kural seçilirken bakılan 1000 klipte böylesi yoktu (en uzunu 178 ms).
+2. −60 dB kolu gerçek yavaş açılışı da kesiyordu. Klip 45, 256 ms boyunca −60 dB altında:
 
-**Öneri:** −60 dB kolunu kaldır, −80 dB altındaki başı 5 ms'den uzunsa kes.
-- Sessizlik eklenen 20 klipte uzaklık, eklenen süreden bağımsız olarak 4,48 dB'ye, attack hatası 0,026'ya iniyor.
-- Bedeli: 1100 eğitim klibinin 15'i (%1,4) kendiliğinden bu kadar yavaş açılıyor. Onlarda uzaklık ortalama 0,25 dB artıyor (standart hata 0,14), en kötüsünde 2,0 dB. Bu ölçümde klip 45'i eski kural yine kestiği için onun yeni kuralla sonucu bilinmiyor.
+| Klip 45, asıl klibe göre | Kesilen | Uzaklık | env1_attack (etiket 2137 ms) |
+|---|---|---|---|
+| İlk kural | 256 ms | 12,13 dB | 111 ms |
+| Hiç kesilmeden (Python) | 0 | 8,30 dB | |
+| Yeni kural | 13,7 ms | 7,53 dB | 3669 ms |
+
+- `deneme-100`'de 3 klip kesiliyor (5,8, 13,7 ve 10,4 ms). Öteki 97 klibin sonucu ilk kuralla birebir aynı.
+- Bedeli: 1100 eğitim klibinin 15'i (%1,4) kendiliğinden bu kadar yavaş açılıyor. Klip 45 dışındaki 14'ünde uzaklık ortalama 0,26 dB artıyor, en kötüsünde 2,0 dB.
 - Sınırı: yalnızca gerçekten sessiz başlangıcı düzeltir. Gürültü tabanı −80 dB'nin üstünde olan kayıtlarda baş yine kalır, ölçülmedi.
 
 **Doğrulanmadı:** Cubase'de açılış ve arama. Standalone'da elle ses bırakma: uygulama açıldı ve çalışır kaldı, ama ekran izni olmadığı için arama orada denenmedi; aynı arayüz test programında gerçek modelle denendi. Gerçek kayıtlarla ölçüm yapılmadı. Yeni CMake ayarları Linux'ta denenmedi. Plugin Homebrew'daki ONNX Runtime'a bağlı, başka bir Mac'te aynı kurulum olmadan açılmaz.
