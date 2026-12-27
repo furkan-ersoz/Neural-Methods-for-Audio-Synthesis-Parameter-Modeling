@@ -3,33 +3,49 @@
 
 namespace ssv4::gui {
 
-TargetPanel::TargetPanel(PluginProcessor& p) : target_(p.target()) {
+TargetPanel::TargetPanel(PluginProcessor& p) : target_(p.target()), match_(p.match()), flow_(p.neuralFlow()) {
     setOpaque(true);
     setComponentID("target");
     setTitle("Target sound");
     setTooltip("The sound you want to match");
     clear_.onClick = [this] { target_.clear(); };
+    again_.setComponentID("target_again");
+    again_.setTooltip("Search for the same sound once more, from another starting point");
+    again_.setWantsKeyboardFocus(false);
+    again_.onClick = [this] { match_.again(); };
     addChildComponent(clear_);
+    addChildComponent(again_);
     target_.addChangeListener(this);
     changeListenerCallback(nullptr);
 }
 
 TargetPanel::~TargetPanel() { target_.removeChangeListener(this); }
 
-juce::String TargetPanel::statusText(NeuralFlow::Status s) {
-    switch (s) {
-        case NeuralFlow::Status::noModel: return "Matching is off: the V4 model is not trained yet";
+juce::String TargetPanel::statusText(const NeuralFlow& f) {
+    switch (f.status()) {
+        case NeuralFlow::Status::noModel: return juce::String(f.reason());
         case NeuralFlow::Status::idle: return "Model ready";
-        case NeuralFlow::Status::listening: return "Listening to the target";
-        case NeuralFlow::Status::deciding: return "Setting the knobs";
+        case NeuralFlow::Status::listening: return "Listening";
+        case NeuralFlow::Status::deciding: return "Step " + juce::String(f.step()) + "/" + juce::String(f.count());
+        case NeuralFlow::Status::playing: return "Playing " + juce::String(f.count()) + " candidates";
         case NeuralFlow::Status::done: return "Done";
     }
     return {};
 }
 
-void TargetPanel::update(const NeuralFlow& flow) {
-    if (status_ == flow.status()) return;
-    status_ = flow.status();
+juce::String TargetPanel::resultText() const {
+    if (flow_.status() == NeuralFlow::Status::noModel) return statusText(flow_);
+    if (match_.problem().isNotEmpty()) return match_.problem();
+    const auto& r = match_.result();
+    if (!r) return {};
+    return "Play " + juce::MidiMessage::getMidiNoteName(r->note, true, true, 3) + ", " + juce::String(r->found.candidates[r->found.best].db, 1) + " dB in " + juce::String(r->took, 1) + " s";
+}
+
+void TargetPanel::update() {
+    again_.setVisible(match_.canTryAgain());
+    if (std::exchange(version_, flow_.version()) == flow_.version()) return;
+    const auto& r = match_.result();
+    setTooltip(r ? "The difference to the target in dB, lower is closer. Hold the note for about " + juce::String(r->found.candidates[r->found.best].seconds, 1) + " s to hear it the same way. The brighter a knob's blue ring, the more of the 16 candidates agreed on it." : juce::String("The sound you want to match"));
     repaint();
 }
 
@@ -41,7 +57,8 @@ void TargetPanel::changeListenerCallback(juce::ChangeBroadcaster*) {
 void TargetPanel::resized() {
     auto r = getLocalBounds().reduced(8, 0);
     clear_.setBounds(r.getRight() - 48, 6, 48, 19);
-    screen_ = r.withTrimmedTop(Panel::kTitle + 4).withTrimmedBottom(26);
+    again_.setBounds(r.getRight() - 64, getHeight() - 24, 64, 19);
+    screen_ = r.withTrimmedTop(Panel::kTitle + 4).withTrimmedBottom(44);
 }
 
 void TargetPanel::paint(juce::Graphics& g) {
@@ -79,16 +96,24 @@ void TargetPanel::paint(juce::Graphics& g) {
     }
 
     g.setFont(font(11.0f));
+    const bool working = flow_.status() != NeuralFlow::Status::noModel;
+    const int first = getHeight() - 43, last = getHeight() - 24, wide = getWidth() - 20;
     if (data != nullptr && !target_.loading()) {
         g.setColour(colour::dim);
         const auto note = data->note >= 0 ? juce::MidiMessage::getMidiNoteName(data->note, true, true, 3) + " " + (data->cents < 0 ? "" : "+") + juce::String(juce::roundToInt(data->cents)) + " ct" : juce::String("no clear note");
         g.drawText(data->name, 112, 6, getWidth() - 112 - 64, 19, juce::Justification::centredRight, true);
         g.setColour(colour::text);
-        g.drawText(note + ", " + juce::String(data->seconds, 2) + " s" + (data->shortened ? " (first 30 s)" : ""), 10, getHeight() - 24, 130, 20, juce::Justification::centredLeft, true);
+        g.drawText(note + ", " + juce::String(data->seconds, 2) + " s" + (data->shortened ? " (first 30 s)" : ""), 10, first, wide - 105, 19, juce::Justification::centredLeft, true);
+        if (working) {
+            g.setColour(colour::neural);
+            g.drawText(statusText(flow_), getWidth() - 115, first, 105, 19, juce::Justification::centredRight, true);
+        }
+        g.setColour(working ? colour::text : colour::dim);
+        g.drawText(resultText(), 10, last, again_.isVisible() ? wide - 68 : wide, 19, juce::Justification::centredLeft, true);
+    } else {
+        g.setColour(working ? colour::neural : colour::dim);
+        g.drawText(statusText(flow_), 10, last - 9, wide, 19, juce::Justification::centred, true);
     }
-    g.setColour(status_ == NeuralFlow::Status::noModel ? colour::dim : colour::neural);
-    const bool alone = data == nullptr;
-    g.drawText(alone || status_ != NeuralFlow::Status::noModel ? statusText(status_) : "Model not trained", alone ? 10 : 140, getHeight() - 24, getWidth() - (alone ? 20 : 150), 20, alone ? juce::Justification::centred : juce::Justification::centredRight, true);
 }
 
 void TargetPanel::mouseUp(const juce::MouseEvent& e) {

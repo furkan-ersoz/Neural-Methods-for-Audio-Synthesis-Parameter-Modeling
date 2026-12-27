@@ -12,7 +12,8 @@ public:
 
     struct Data {
         juce::String name;
-        double seconds = 0;
+        std::vector<float> mono;  // as read, at most kMaxSeconds
+        double rate = 0, seconds = 0;
         bool shortened = false;
         std::vector<float> peaks; // 512 columns of the waveform
         juce::Image mel;          // log-mel picture, one column per frame, low notes at the bottom
@@ -30,7 +31,8 @@ public:
     std::shared_ptr<const Data> data() const { return data_; }
     juce::String wildcard() const { return formats_.getWildcardForAllFormats(); }
 
-    static std::shared_ptr<Data> analyse(const std::vector<float>& mono, double sampleRate);
+    static std::shared_ptr<Data> analyse(std::vector<float> mono, double sampleRate);
+    static std::shared_ptr<Data> read(juce::AudioFormatManager&, const juce::File&); // nothing if it is not audio
 
 private:
     juce::AudioFormatManager formats_;

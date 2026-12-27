@@ -5,13 +5,13 @@
 
 namespace ssv4 {
 
-// Replaces the whole patch by moving there. A signal leaves its source (a preset or the Random module) and travels along
+// Replaces the whole patch by moving there. A signal leaves its source (a preset, the Random module or the model) and travels along
 // the cables; each knob glides to its new value once the signal reaches its module. The real parameters move, so what is
 // seen is what is heard. Without an open editor the patch changes at once. Message thread only, except cancel().
 class PatchGlide final : private juce::Timer {
 public:
-    enum class Source { preset, random };
-    static constexpr int kNumSources = 2;
+    enum class Source { preset, random, model };
+    static constexpr int kNumSources = 3;
     static constexpr double kGlide = 0.55, kFade = 0.3; // seconds
 
     explicit PatchGlide(juce::AudioProcessorValueTreeState&);
@@ -27,6 +27,7 @@ public:
     void setAnimated(bool);
     void setArrival(Source s, ParamId id, double seconds) { if (isPatch(id)) arrival_[(size_t) s][(size_t) id] = seconds; }
 
+    int departures() const { return departures_; } // counts every whole patch that was asked for, projects included
     bool waiting() const { return waiting_; } // departed, but the patch is not known yet
     bool busy() const { return waiting_ || next_.has_value() || moving_; }
     double elapsed() const { return departedAt_ < 0 ? 0.0 : now_ - departedAt_; }
@@ -53,6 +54,7 @@ private:
     double now_ = 0, departedAt_ = -1;
     bool animated_ = false, waiting_ = false, moving_ = false;
     int ticket_ = 0;
+    std::atomic<int> departures_{0};
     std::atomic<bool> cancelled_{false};
 };
 

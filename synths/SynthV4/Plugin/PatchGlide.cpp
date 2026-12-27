@@ -8,6 +8,7 @@ PatchGlide::PatchGlide(juce::AudioProcessorValueTreeState& state) {
 }
 
 int PatchGlide::depart(Source source) {
+    ++departures_;
     if (cancelled_.exchange(false)) stop();
     source_ = source;
     departedAt_ = -1;
@@ -108,6 +109,7 @@ void PatchGlide::stop() {
 }
 
 void PatchGlide::cancel() {
+    ++departures_;
     if (juce::MessageManager::existsAndIsCurrentThread()) stop();
     else cancelled_ = true;
 }

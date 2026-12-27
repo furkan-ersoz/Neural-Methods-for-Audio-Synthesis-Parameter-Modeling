@@ -83,9 +83,10 @@ TargetSound::TargetSound() { formats_.registerBasicFormats(); }
 
 TargetSound::~TargetSound() { pool_.removeAllJobs(true, 10000); }
 
-std::shared_ptr<TargetSound::Data> TargetSound::analyse(const std::vector<float>& x, double rate) {
+std::shared_ptr<TargetSound::Data> TargetSound::analyse(std::vector<float> x, double rate) {
     auto data = std::make_shared<Data>();
     data->seconds = (double) x.size() / rate;
+    data->rate = rate;
     data->peaks.resize(512);
     float top = 1e-6f;
     for (size_t c = 0; c < data->peaks.size(); ++c) {
@@ -95,6 +96,24 @@ std::shared_ptr<TargetSound::Data> TargetSound::analyse(const std::vector<float>
     for (auto& p : data->peaks) p /= top;
     data->mel = melPicture(x, rate);
     std::tie(data->note, data->cents) = detectNote(x, rate);
+    data->mono = std::move(x);
+    return data;
+}
+
+std::shared_ptr<TargetSound::Data> TargetSound::read(juce::AudioFormatManager& formats, const juce::File& file) {
+    const std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
+    if (reader == nullptr || reader->lengthInSamples < 2 || reader->numChannels < 1 || !(reader->sampleRate > 0)) return nullptr;
+    const auto wanted = (juce::int64) (reader->sampleRate * kMaxSeconds);
+    const int n = (int) std::min(reader->lengthInSamples, wanted), channels = (int) std::min(2u, reader->numChannels);
+    juce::AudioBuffer<float> buffer(channels, n);
+    if (!reader->read(&buffer, 0, n, 0, true, true)) return nullptr;
+    std::vector<float> mono((size_t) n);
+    for (int c = 0; c < channels; ++c)
+        for (int i = 0; i < n; ++i) mono[(size_t) i] += buffer.getSample(c, i) / (float) channels;
+    if (!std::all_of(mono.begin(), mono.end(), [](float v) { return std::isfinite(v); })) return nullptr;
+    auto data = analyse(std::move(mono), reader->sampleRate);
+    data->name = file.getFileName();
+    data->shortened = reader->lengthInSamples > wanted;
     return data;
 }
 
@@ -104,27 +123,12 @@ void TargetSound::load(const juce::File& file) {
     const int request = ++request_;
     sendChangeMessage();
     pool_.addJob([this, file, request, self = juce::WeakReference<TargetSound>(this)] {
-        std::shared_ptr<Data> data;
-        juce::String problem;
-        if (const std::unique_ptr<juce::AudioFormatReader> reader(formats_.createReaderFor(file)); reader == nullptr || reader->lengthInSamples < 2 || reader->sampleRate <= 0) {
-            problem = "This file could not be read as audio.";
-        } else {
-            const auto wanted = (juce::int64) (reader->sampleRate * kMaxSeconds);
-            const int n = (int) std::min(reader->lengthInSamples, wanted), channels = (int) std::min(2u, reader->numChannels);
-            juce::AudioBuffer<float> buffer(channels, n);
-            reader->read(&buffer, 0, n, 0, true, true);
-            std::vector<float> mono((size_t) n);
-            for (int c = 0; c < channels; ++c)
-                for (int i = 0; i < n; ++i) mono[(size_t) i] += buffer.getSample(c, i) / (float) channels;
-            data = analyse(mono, reader->sampleRate);
-            data->name = file.getFileName();
-            data->shortened = reader->lengthInSamples > wanted;
-        }
-        juce::MessageManager::callAsync([self, data, problem, request] {
+        const std::shared_ptr<const Data> data = read(formats_, file);
+        juce::MessageManager::callAsync([self, data, request] {
             if (self == nullptr || self->request_ != request) return;
             self->loading_ = false;
-            self->error_ = problem;
             if (data != nullptr) self->data_ = data;
+            else self->error_ = "This file could not be read as audio.";
             self->sendChangeMessage();
         });
     });

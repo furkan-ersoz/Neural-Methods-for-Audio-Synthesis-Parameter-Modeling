@@ -47,10 +47,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout() {
 
 PluginProcessor::PluginProcessor() : PluginProcessor(PresetManager::defaultFolder()) {}
 
-PluginProcessor::PluginProcessor(juce::File presetFolder)
+PluginProcessor::PluginProcessor(juce::File presetFolder, const juce::File& modelFolder)
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       state_(*this, nullptr, "SynthV4", makeLayout()),
-      presets_(state_, glide_, std::move(presetFolder)) {
+      presets_(state_, glide_, std::move(presetFolder)),
+      match_(target_, glide_, presets_, neuralFlow_, modelFolder) {
     for (const auto& p : kParams) values_[(size_t) p.param] = state_.getRawParameterValue(p.id);
 }
 

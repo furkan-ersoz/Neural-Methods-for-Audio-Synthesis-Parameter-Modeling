@@ -75,9 +75,13 @@ def session(path):
     return onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
 
 
-def search(folder, audio, note, noise, spec):
+def open_sessions(folder):
+    return [session(Path(folder) / f"{name}.onnx") for name in ("encoder", "flow_step", "decode")]
+
+
+def search(folder, audio, note, noise, spec, sessions=None):
     """Plugin'in yapacağı arama: özet bir kez, sonra adımlar, en son çözme."""
-    encoder, step, decode = (session(Path(folder) / f"{name}.onnx") for name in ("encoder", "flow_step", "decode"))
+    encoder, step, decode = sessions or open_sessions(folder)
 
     def run():
         summary, nothing = encoder.run(None, {"audio": audio, "note": note})

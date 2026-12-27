@@ -30,6 +30,10 @@ TEST(Host, vst3LoadsWithEveryParameter) {
         CHECK_EQ(match->getCurrentValueAsText().toStdString(), std::string(text));
     }
 
+    if (juce::File(SSV4_MODEL_DIR).getChildFile("model.json").existsAsFile())
+        for (const char* name : {"model.json", "encoder.onnx", "flow_step.onnx", "decode.onnx", "distance.onnx"})
+            CHECK_MSG(juce::File(SSV4_VST3_PATH).getChildFile("Contents/Resources/model").getChildFile(name).hasIdenticalContentTo(juce::File(SSV4_MODEL_DIR).getChildFile(name)), name);
+
     plugin->prepareToPlay(48000.0, 256);
     juce::AudioBuffer<float> audio(juce::jmax(2, plugin->getTotalNumOutputChannels()), 256);
     juce::MidiBuffer midi;

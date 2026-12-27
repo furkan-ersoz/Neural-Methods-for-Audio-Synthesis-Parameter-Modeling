@@ -1,4 +1,5 @@
 #pragma once
+#include "Model/PatchMatch.h"
 #include "NeuralFlow.h"
 #include "PresetManager.h"
 #include "RandomPatch.h"
@@ -12,7 +13,7 @@ class PluginProcessor final : public juce::AudioProcessor {
 public:
     PluginProcessor();
 
-    explicit PluginProcessor(juce::File presetFolder);
+    explicit PluginProcessor(juce::File presetFolder, const juce::File& modelFolder = PatchModel::bundledFolder());
 
     juce::AudioProcessorValueTreeState& state() { return state_; }
     juce::RangedAudioParameter& parameter(ParamId id) { return *state_.getParameter(info(id).id); }
@@ -22,6 +23,7 @@ public:
     RandomPatch& random() { return random_; }
     NeuralFlow& neuralFlow() { return neuralFlow_; }
     TargetSound& target() { return target_; }
+    PatchMatch& match() { return match_; }
 
     // For the editor, message thread only.
     TripleBuffer<UiState>& ui() { return engine_.ui(); }
@@ -60,6 +62,7 @@ private:
     RandomPatch random_{state_, glide_, presets_};
     NeuralFlow neuralFlow_;
     TargetSound target_;
+    PatchMatch match_;
     juce::AbstractFifo uiNotes_{256};
     std::array<std::array<juce::uint8, 2>, 256> uiNoteData_{};
     SynthEngine engine_;

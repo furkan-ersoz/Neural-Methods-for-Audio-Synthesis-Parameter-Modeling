@@ -3,6 +3,8 @@
 #include <cstring>
 
 #if defined(__APPLE__)
+#include <atomic>
+#include <pthread.h>
 extern "C" {
 typedef void(malloc_logger_t)(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
 extern malloc_logger_t* malloc_logger;
@@ -22,7 +24,9 @@ namespace test {
 
 static int failures = 0;
 static thread_local int allocations = 0;
+#if !defined(__APPLE__)
 static thread_local bool counting = false;
+#endif
 
 std::vector<Case>& cases() { static std::vector<Case> c; return c; }
 
@@ -33,11 +37,14 @@ void fail(const char* file, int line, const std::string& message) {
 }
 
 #if defined(__APPLE__)
+// No thread_local in here: its first use in a new thread allocates, which would call this again. It also stays installed,
+// because another thread may be about to call it.
+static std::atomic<pthread_t> counted{nullptr};
 static void onMalloc(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t) {
-    if (counting) ++allocations;
+    if (counted.load(std::memory_order_relaxed) == pthread_self()) ++allocations;
 }
-AllocationCounter::AllocationCounter() { allocations = 0; malloc_logger = onMalloc; counting = true; }
-AllocationCounter::~AllocationCounter() { counting = false; malloc_logger = nullptr; }
+AllocationCounter::AllocationCounter() { allocations = 0; malloc_logger = onMalloc; counted = pthread_self(); }
+AllocationCounter::~AllocationCounter() { counted = nullptr; }
 #elif defined(__GLIBC__)
 static void* seen(void* p) {
     if (counting) ++allocations;

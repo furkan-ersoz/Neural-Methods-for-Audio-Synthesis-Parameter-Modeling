@@ -39,7 +39,7 @@ void FlowLayer::setBranches(std::vector<Branch> branches) {
         auto& p = branches_[i].path;
         for (size_t k = 0; k < i; ++k) {
             const auto& other = branches_[k];
-            if (!other.source || other.source != branches_[i].source) continue; // the model's branches differ in brightness
+            if (other.source != branches_[i].source) continue;
             size_t n = 0;
             while (n + 1 < std::min(p.along.size(), other.path.along.size()) && p.along[n].getDistanceFrom(other.path.along[n]) < 0.5f) ++n;
             p.shared = std::max(p.shared, n);
@@ -66,7 +66,7 @@ void FlowLayer::addJack(juce::Point<float> at, juce::Colour c, Plug plug) {
 float FlowLayer::brightness(const Plug& p) const {
     if (p.wire) return levels_[p.index];
     const auto& b = branches_[p.index];
-    return b.source && p.end && reach_ < b.path.length() ? 0.0f : branchLevels_[p.index];
+    return p.end && reach(b) < b.path.length() ? 0.0f : branchLevels_[p.index];
 }
 
 void FlowLayer::paintJacks(juce::Graphics& g) const {
@@ -105,8 +105,7 @@ void FlowLayer::update(const Frame& f, const NeuralFlow& flow, const PatchGlide&
         if (!juce::exactlyEqual(value, levels_[i]) || value > 0) repaintStrips(wires_[i]);
         levels_[i] = value;
     }
-    const auto status = flow.status();
-    neural_ = status == NeuralFlow::Status::listening || status == NeuralFlow::Status::deciding ? 1.0f : status == NeuralFlow::Status::done ? 0.5f : 0.0f;
+    neural_ = flow.running() ? 1.0f : 0.0f;
     reach_ = kSpeed * (float) glide.elapsed();
     for (size_t s = 0; s < glide_.size(); ++s) {
         glide_[s] = 0;
@@ -114,8 +113,7 @@ void FlowLayer::update(const Frame& f, const NeuralFlow& flow, const PatchGlide&
     }
     for (size_t i = 0; i < branches_.size(); ++i) {
         const auto& b = branches_[i];
-        float value = b.source ? glide_[(size_t) *b.source] : 0.0f; // such a cable goes out as a whole, when the last knob has arrived
-        if (!b.source) for (auto id : b.params) value = std::max(value, neural_ * flow.confidence(id));
+        const float value = std::max(glide_[(size_t) b.source], b.source == PatchGlide::Source::model ? 0.6f * neural_ : 0.0f); // it goes out as a whole, when the last knob has arrived
         if (!juce::exactlyEqual(value, branchLevels_[i]) || value > 0) repaintStrips(b.path);
         branchLevels_[i] = value;
     }
@@ -155,7 +153,7 @@ void FlowLayer::drawFlow(juce::Graphics& g, const Path& p, juce::Colour c, float
 void FlowLayer::paint(juce::Graphics& g) {
     for (const bool busy : {false, true}) // busy ones last, because branches share their first stretch
         for (size_t i = 0; i < branches_.size(); ++i)
-            if ((branchLevels_[i] > 0) == busy) drawFlow(g, branches_[i].path, colour::neural, branchLevels_[i], branches_[i].source ? glideTravel_ : travel_, branches_[i].source ? reach_ : 1e9f);
+            if ((branchLevels_[i] > 0) == busy) drawFlow(g, branches_[i].path, colour::neural, branchLevels_[i], glide_[(size_t) branches_[i].source] > 0 ? glideTravel_ : travel_, reach(branches_[i]));
     for (size_t i = 0; i < wires_.size(); ++i) drawFlow(g, wires_[i], colour::signal, levels_[i], travel_);
 }
 

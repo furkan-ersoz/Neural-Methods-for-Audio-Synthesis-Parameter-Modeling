@@ -1,73 +1,6 @@
-#include "Gui/Editor.h"
-#include "TestFramework.h"
-#include <CoreFoundation/CoreFoundation.h>
-#include <thread>
+#include "GuiRig.h"
 
 #pragma clang diagnostic ignored "-Wfloat-equal"
-
-using namespace ssv4;
-using namespace ssv4::gui;
-
-namespace {
-
-struct TempFolder {
-    juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("ssv4-test", "");
-    ~TempFolder() { folder.deleteRecursively(); }
-};
-
-struct Rig {
-    juce::ScopedJuceInitialiser_GUI gui;
-    TempFolder temp;
-    PluginProcessor plugin{temp.folder};
-    std::unique_ptr<Editor> editor;
-    juce::AudioBuffer<float> audio{2, 512};
-    double now = 1;
-
-    Rig() {
-        plugin.setPlayConfigDetails(0, 2, 44100, 512);
-        plugin.prepareToPlay(44100, 512);
-        editor = std::make_unique<Editor>(plugin);
-    }
-    void set(ParamId id, float v) { auto& p = plugin.parameter(id); p.setValueNotifyingHost(p.convertTo0to1(v)); }
-    void run(int blocks, std::vector<juce::MidiMessage> midi = {}) {
-        juce::MidiBuffer buffer;
-        for (const auto& m : midi) buffer.addEvent(m, 0);
-        for (int i = 0; i < blocks; ++i) {
-            plugin.processBlock(audio, buffer);
-            buffer.clear();
-            editor->refresh(now += 512 / 44100.0);
-        }
-    }
-    void settle() { for (int i = 0; i < 200 && plugin.glide().busy(); ++i) editor->refresh(now += 1.0 / 60); } // until the knobs have arrived
-    void pump(int ms) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ms / 1000.0, false); }
-};
-
-void visit(juce::Component& c, const std::function<void(juce::Component&)>& f) {
-    for (auto* child : c.getChildren()) { f(*child); visit(*child, f); }
-}
-
-juce::Component* findId(juce::Component& root, const juce::String& id) {
-    juce::Component* found = nullptr;
-    visit(root, [&](juce::Component& c) { if (c.getComponentID() == id) found = &c; });
-    return found;
-}
-
-void save(juce::Component& c, const char* name) {
-    if (const char* folder = std::getenv("SSV4_SNAPSHOT")) {
-        juce::File file = juce::File(folder).getChildFile(juce::String(name) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(c.createComponentSnapshot(c.getLocalBounds()), out);
-    }
-}
-
-int difference(const juce::Image& a, const juce::Image& b) {
-    int n = 0;
-    for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) n += a.getPixelAt(x, y) != b.getPixelAt(x, y);
-    return n;
-}
-
-} // namespace
 
 TEST(Gui, everyParameterHasAWorkingControl) {
     Rig rig;
@@ -211,10 +144,9 @@ TEST(Gui, neuralFlowOnlyMovesWithAModel) {
     rig.run(4);
     CHECK_EQ(rig.editor->flow().neuralLevel(), 0.0f);
     CHECK(rig.plugin.neuralFlow().status() == NeuralFlow::Status::noModel);
-    CHECK(TargetPanel::statusText(NeuralFlow::Status::noModel).contains("not trained"));
+    CHECK(TargetPanel::statusText(rig.plugin.neuralFlow()) == "Model not found");
 
     rig.plugin.neuralFlow().begin();
-    for (auto id : {ParamId::osc_a_table, ParamId::osc_a_position, ParamId::filter_cutoff, ParamId::env2_decay, ParamId::delay_mix}) rig.plugin.neuralFlow().decide(id, 0.9f);
     rig.run(4);
     CHECK_EQ(rig.editor->flow().neuralLevel(), 1.0f);
     save(*rig.editor, "neural_test_only");

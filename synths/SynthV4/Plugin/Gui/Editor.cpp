@@ -44,6 +44,7 @@ Editor::Editor(PluginProcessor& p)
 
     processor_.setUiEnabled(true);
     processor_.glide().setAnimated(true);
+    processor_.match().setWatched(true);
     refresh(0);
 
     setResizable(true, true);
@@ -56,6 +57,7 @@ Editor::Editor(PluginProcessor& p)
 }
 
 Editor::~Editor() {
+    processor_.match().setWatched(false);
     processor_.glide().setAnimated(false);
     processor_.setUiEnabled(false);
     setLookAndFeel(nullptr);
@@ -112,7 +114,7 @@ void Editor::layOut() {
         branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {side, under}, {side, bus}, {at, bus}, {at, end}}, ids, G::random});
         if (first) branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {at, top}, {at, end}}, ids, G::preset});
         else branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {side, top}, {side, bus}, {at, bus}, {at, end}}, ids, G::preset});
-        branches.push_back({{{f(x), start}, {side, start}, {side, bus}, {at, bus}, {at, end}}, std::move(ids)});
+        branches.push_back({{{f(x), start}, {side, start}, {side, bus}, {at, bus}, {at, end}}, std::move(ids), G::model});
     };
     const auto above = [&](juce::Component& c, std::vector<P> ids) { along(c, true, std::move(ids)); };
     const auto middle = [&](juce::Component& c, std::vector<P> ids) { along(c, false, std::move(ids)); };
@@ -120,7 +122,7 @@ void Editor::layOut() {
         const float at = f(c.getBounds().getCentreX());
         branches.push_back({{{fromRandom, floor}, {fromRandom, under}, {at, under}, {at, floor}}, ids, G::random});
         branches.push_back({{{fromPreset, headerEdge}, {fromPreset, top}, {side, top}, {side, under}, {at, under}, {at, floor}}, ids, G::preset});
-        branches.push_back({{{fromTarget, floor}, {fromTarget, under}, {at, under}, {at, floor}}, std::move(ids)});
+        branches.push_back({{{fromTarget, floor}, {fromTarget, under}, {at, under}, {at, floor}}, std::move(ids), G::model});
     };
     above(oscA_, range(P::osc_a_table, P::osc_a_level));
     above(oscB_, range(P::osc_b_table, P::osc_b_level));
@@ -133,7 +135,7 @@ void Editor::layOut() {
     below(delay_, range(P::delay_time, P::delay_mix));
     below(reverb_, range(P::reverb_decay, P::reverb_mix));
     flow_.setBranches(std::move(branches));
-    for (const auto& p : kParams) for (auto s : {G::preset, G::random}) processor_.glide().setArrival(s, p.param, flow_.arrival(s, p.param));
+    for (const auto& p : kParams) for (auto s : {G::preset, G::random, G::model}) processor_.glide().setArrival(s, p.param, flow_.arrival(s, p.param));
 }
 
 void Editor::paint(juce::Graphics& g) { g.fillAll(colour::background); }
@@ -160,6 +162,7 @@ void Editor::refresh(double seconds) {
     }
     auto& glide = processor_.glide();
     glide.advance(seconds);
+    processor_.match().update();
     for (const auto& p : kParams) frame_.values[(size_t) p.param] = processor_.value(p.param);
     frame_.meters = &meters_;
     frame_.live = meters_.playing ? &meters_ : nullptr;
@@ -168,7 +171,7 @@ void Editor::refresh(double seconds) {
     const auto& neural = processor_.neuralFlow();
     for (auto* panel : {&oscA_, &oscB_, &noise_, &filter_, &lfo1_, &lfo2_, &env2_, &env1_, &delay_, &reverb_, &output_}) panel->update(frame_, neural, glide);
     random_.update(frame_);
-    target_.update(neural);
+    target_.update();
     flow_.update(frame_, neural, glide, seconds);
     keyboard_.update(meters_, true);
     header_.update(meters_, frame_.live != nullptr);

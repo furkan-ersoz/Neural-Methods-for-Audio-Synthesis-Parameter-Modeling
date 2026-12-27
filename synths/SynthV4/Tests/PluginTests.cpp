@@ -37,7 +37,8 @@ TEST(Plugin, startsAtSchemaDefaults) {
 
 TEST(Plugin, stateRoundTrip) {
     juce::ScopedJuceInitialiser_GUI gui;
-    PluginProcessor a, b;
+    const auto first = std::make_unique<PluginProcessor>(), second = std::make_unique<PluginProcessor>(); // two are too large for the stack
+    auto &a = *first, &b = *second;
     juce::Random random(7);
     for (auto* p : a.getParameters()) p->setValueNotifyingHost(random.nextFloat());
     juce::MemoryBlock data;

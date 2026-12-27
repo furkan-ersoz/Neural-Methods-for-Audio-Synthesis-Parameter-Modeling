@@ -4,14 +4,15 @@
 
 namespace ssv4::gui {
 
-// The sound to match, as the model will see it. Drop a file or click to choose one.
+// The sound to match, and what the model makes of it. Drop a file or click to choose one.
 class TargetPanel final : public juce::Component, public juce::FileDragAndDropTarget, public juce::SettableTooltipClient, private juce::ChangeListener {
 public:
     explicit TargetPanel(PluginProcessor&);
     ~TargetPanel() override;
 
-    void update(const NeuralFlow&);
-    static juce::String statusText(NeuralFlow::Status);
+    void update(); // every frame
+    static juce::String statusText(const NeuralFlow&);
+    juce::String resultText() const; // the last line: what was found, or why nothing was
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -26,8 +27,10 @@ private:
     void browse();
 
     TargetSound& target_;
-    NeuralFlow::Status status_ = NeuralFlow::Status::noModel;
-    juce::TextButton clear_{"Clear"};
+    PatchMatch& match_;
+    const NeuralFlow& flow_;
+    int version_ = -1;
+    juce::TextButton clear_{"Clear"}, again_{"Try again"};
     std::unique_ptr<juce::FileChooser> chooser_;
     juce::Rectangle<int> screen_;
     bool hover_ = false;
