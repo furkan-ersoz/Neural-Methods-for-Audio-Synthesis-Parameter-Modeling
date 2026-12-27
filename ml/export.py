@@ -16,6 +16,7 @@ from torch.export import Dim
 
 from config import load_config
 from flow import integrate, schedule
+from metrics import sound_distance
 from train import load_run
 
 OPSET = 18
@@ -48,6 +49,17 @@ class Decode(nn.Module):
 
     def forward(self, state):
         return self.codec.decode(state)
+
+
+class Distance(nn.Module):
+    """metrics.sound_distance'ın log-mel farkı: aday sesler ve tek hedef -> dB, aday başına."""
+
+    def __init__(self, ear):
+        super().__init__()
+        self.mel = ear.mel
+
+    def forward(self, sounds, target):
+        return (self.mel(sounds) - self.mel(target)).abs().mean((1, 2, 3))
 
 
 class Whole(nn.Module):
@@ -104,6 +116,7 @@ def export(run, out, overrides=None, say=print):
         write("flow_step", Step(model), (state, torch.zeros(1), torch.zeros(1, 1 + model.encoder.front.count, config["encoder"]["width"])),
               ["state", "time", "summary"], ["velocity"], {"state": {0: count}, "time": None, "summary": None})
         write("decode", Decode(codec), (state,), ["state"], ["values", "seconds"], {"state": {0: count}})
+        write("distance", Distance(ear), (torch.zeros(16, *audio.shape[1:]), audio), ["sounds", "target"], ["db"], {"sounds": {0: count}, "target": None})
 
     spec = {
         "model": config["model"], "synth": "SynthV4", "schema_digest": saved["schema_digest"], "trained_steps": saved["step"], "engine_commit": manifest["git_commit"],
@@ -145,6 +158,9 @@ def compare(run, out, audio, note, overrides=None, say=print, count=16):
             want, got = codec.decode(state), run_it()
             result["state"] = float(np.abs(got[0] - state.numpy()).max())
             got = got[1:]
+            sounds = noise[:3, None].repeat(1, x.shape[1], x.shape[2] // codec.size + 1)[..., :x.shape[2]] * torch.tensor([0.3, 0.01, 0])[:, None, None]
+            db = session(Path(out) / "distance.onnx").run(None, {"sounds": sounds.numpy(), "target": audio})[0]
+            result["distance"] = float(np.abs(db - sound_distance(sounds, x.expand(3, -1, -1), ear.mel)[1]).max())
     span = np.array([p["max"] - p["min"] for p in codec.params])
     result["values"] = float((np.abs(got[0] - want[0].numpy()) / span).max())  # parametre aralığına oranla
     result["seconds"] = float(np.abs(got[1] - want[1].numpy()).max())
@@ -173,7 +189,7 @@ if __name__ == "__main__":
     result = compare(args.run, args.out, np.tile(tone, (1, saved["config"]["channels"], 1)), np.array([57]), {k: changed[k] for k in asked})
     for name, value in result.items():
         print(f"{name:12} {value:.3g}")
-    limit = {"values": 1e-3, "seconds": 1e-3}
-    bad = [k for k, v in limit.items() if result[k] > v]
+    limit = {"values": 1e-3, "seconds": 1e-3, "distance": 1e-3}
+    bad = [k for k, v in limit.items() if result.get(k, 0) > v]
     if bad:
         sys.exit(f"ONNX, PyTorch ile eslesmiyor: {bad}")

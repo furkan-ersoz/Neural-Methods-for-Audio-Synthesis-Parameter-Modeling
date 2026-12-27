@@ -19,7 +19,7 @@ def test_onnx_equals_pytorch(make_set, tmp_path, model):
     train(config, torch.device("cpu"))
     clips = Clips(config["val"], 1, config["mel_settings"], cached=False).batch(np.array([3]))
     result = compare(tmp_path / "run", tmp_path / "onnx", clips["source"].numpy(), clips["note"].numpy())
-    limits = {"summary": 2e-3, "nothing": 0, "one_step": 2e-3, "state": 2e-3, "values": 1e-3, "seconds": 1e-3}
+    limits = {"summary": 2e-3, "nothing": 0, "one_step": 2e-3, "state": 2e-3, "values": 1e-3, "seconds": 1e-3, "distance": 1e-3}
     for name, value in result.items():
         assert name == "cpu_seconds" or value <= limits[name], result
 
@@ -29,7 +29,7 @@ def test_onnx_equals_pytorch(make_set, tmp_path, model):
         s = session(tmp_path / "onnx" / file["file"])
         assert [x.name for x in s.get_inputs()] == [x["name"] for x in file["inputs"]]
     if model == "flow":
-        assert set(spec["files"]) == {"encoder", "flow_step", "decode"} and len(spec["times"]) == 9
+        assert set(spec["files"]) == {"encoder", "flow_step", "decode", "distance"} and len(spec["times"]) == 9
         _, _, _, trained = load_run(tmp_path / "run", torch.device("cpu"))
         for count in (1, 5):
             x, time, summary = torch.randn(count, 203), torch.tensor([0.3]), torch.randn(1, 201, 32)
