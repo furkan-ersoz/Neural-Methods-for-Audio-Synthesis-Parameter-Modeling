@@ -10,6 +10,8 @@ DataGen setini okur, bir sesten 47 parametreyi ve nota süresini bulan modeli e�
 | `benchmark.py` | klip/sn, bellek, veri bekleme, süre tahmini |
 | `evaluate.py` | motorda çalıp ölçer; `rapor.html` ve WAV |
 | `export.py` | ONNX, `model.json`, PyTorch ile eşleşme, CPU süresi |
+| `compare_plugin.py` | plugin'in C++ araması Python'dakiyle aynı mı; süre ve bellek |
+| `leading_silence.py` | hedefin başındaki kısa sessizliğin aramaya etkisi |
 
 ## RunPod
 
@@ -68,10 +70,19 @@ Setler `synths/SynthV4/local/data/`, çalışmalar `synths/SynthV4/local/runs/` 
 uv venv --python 3.11 ~/ss-v4-ml/venv && uv pip install --python ~/ss-v4-ml/venv/bin/python torch==2.9.1 -r ml/requirements.txt
 ```
 ```bash
-cmake -S . -B cmake-build-release -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release && cmake --build cmake-build-release -j8 --target SynthV4Render SynthV4DataGen SynthV4DataGenTests
+cmake -S . -B cmake-build-release -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release && cmake --build cmake-build-release -j8 --target SynthV4Render SynthV4DataGen SynthV4DataGenTests SynthV4Match
 ```
 ```bash
 ~/ss-v4-ml/venv/bin/python -m pytest ml/tests
+```
+
+**Plugin'deki model:** `SSV4_MODEL_DIR` (CMake ayarı, varsayılan `synths/SynthV4/local/runs/flow-300000/onnx`) derlemede pakete kopyalanır. Başka bir çalışmayı denemek için onu aktarıp ayarı değiştir:
+
+```bash
+cmake -S . -B cmake-build-release -DSSV4_MODEL_DIR="$PWD/synths/SynthV4/local/runs/CALISMA/onnx" && cmake --build cmake-build-release -j8
+```
+```bash
+~/ss-v4-ml/venv/bin/python ml/compare_plugin.py --data synths/SynthV4/local/data/deneme-100 --model synths/SynthV4/local/runs/flow-300000/onnx --out /tmp/karsilastirma
 ```
 
 Testler dosya dosya ayrı süreçlerde de çalışır. Ezber testi (yaklaşık 3 ve 8 dakika, M2):

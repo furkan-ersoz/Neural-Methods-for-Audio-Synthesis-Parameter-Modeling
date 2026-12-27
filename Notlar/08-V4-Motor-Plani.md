@@ -184,4 +184,4 @@ RunPod'da: `synths/SynthV4/DataGen/runpod.sh --out /workspace/set --clips 100000
 - [x] B5. Efektler ve dayanıklılık
 - [x] C. Dinleme ve dondurma: Furkan dinleyip onayladı, motor 26 Aralık 2026'da `v4-engine-1.0` olarak donduruldu
 - [x] D. Arayüz (Cubase'de deneme Furkan'da)
-- [ ] E. Model
+- [x] E. Model plugin'de (Cubase'de deneme Furkan'da), ayrıntı [11](11-V4-Kararlar.md) H bölümünde

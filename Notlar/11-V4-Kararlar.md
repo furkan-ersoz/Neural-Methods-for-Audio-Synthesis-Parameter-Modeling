@@ -82,7 +82,7 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Modüller sinyal sırasıyla: Osc A, Osc B, Noise → Filter ↓ ENV 1 → Delay → Reverb → Output | Akış ekrandan okunur, kablo gerekmez |
 | Kehribar yalnızca ses akışı, mavi yalnızca model akışı | İki akış karışmasın |
 | Kehribar hatların parlaklığı motorun o noktadaki gerçek seviyesi | Kapalı kaynak karanlık kalır |
-| **Mavi akış şu an hareketsiz ve panelde "model eğitilmedi" yazıyor** | V4 modeli yok; çalışıyormuş gibi göstermek yanıltıcı olurdu. `Plugin/NeuralFlow.h` hazır, model gelince oraya yazacak |
+| Mavi akış yalnızca model çalışırken ve bulunan değerler knob'lara giderken hareket eder; model yoksa panel nedenini yazar | Çalışıyormuş gibi göstermek yanıltıcı olurdu. Durum `Plugin/NeuralFlow.h` içinde, ayrıntı H bölümünde |
 | Modülasyon, hedef knob üzerinde hareketli beyaz noktayla görünüyor | Kablo yerine motorun gerçek değeri |
 | Etkisi olmayan modülün ekranı soluk (Amount 0, seviye Off) | Neyin duyulduğu bir bakışta belli olsun |
 | Nota çalmıyorken ekranları yine motorun kendi kodu çiziyor | Ekran ile ses ayrışmasın |
@@ -91,7 +91,7 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Bilgisayar klavyesi yalnızca Standalone'da nota çalar | Cubase'in kısayollarını çalmasın |
 | Preset yüklemek volume, tune, bend ve velocity'yi değiştirmez | Bunlar çalma kontrolü, patch değil |
 | Kendi preset'lerin `~/Library/Audio/Presets/SmartSynth/SynthV4` içinde | macOS'un alışılmış yeri |
-| Hedef ses paneli dosyayı okuyor, dalgayı, log-mel resmini ve notayı gösteriyor | Bunlar modelsiz de gerçek; eşleştirme model aşamasında |
+| Hedef ses paneli dosyayı okuyor, dalgayı, log-mel resmini ve notayı gösteriyor | Bunlar modelsiz de gerçek; eşleştirme H bölümünde |
 | Yapılmadı: hedefin gölgesi, kilitle ve yeniden ara, aday haritası, katman katman dinleme | 08'de beklemede |
 
 ## E. Random modülü (26 Aralık 2026)
@@ -109,7 +109,7 @@ Preset'ler ölçümle ve ses bilgisiyle ayarlandı, tınıyı Furkan dinleyip on
 | Sıra: arka planda çek, dinle, yalnızca kabul edilene kay. 20 adayın hepsi sessizse eski patch kalır | Reddedilen patch'in hiçbir değeri knob'lara veya motora ulaşmaz. Önceden 20. aday sessiz de olsa döndürülüyordu |
 | V3'ün Random kodu ve profilleri kullanılmadı | V3'te kategorikler 6 basamakla sınırlıydı (G5) ve log iki kez uygulanıyordu (K3) |
 | Tanımlar tek dosyada, JUCE'siz: `Random/Characters.cpp` | Veri üretici de aynı kodu kullanacak |
-| Mavi hat artık "Knob values" (model, Random ve preset); üretilen değerler oradan akar, yaklaşık 1,3 saniyede söner | Senin önerin. Model durumu değişmez, panel hâlâ "model eğitilmedi" der |
+| Mavi hat artık "Knob values" (model, Random ve preset); üretilen değerler oradan akar, yaklaşık 1,3 saniyede söner | Senin önerin. Modelin durumunu değiştirmez |
 | Preset'ler de aynı şekilde kayar; mavi sinyal preset kutusundan çıkar. Kayma tek yerde: `Plugin/PatchGlide.cpp` | Furkan'ın isteği. Kod tek olunca Random ile preset aynı davranır |
 | Pencere kapalıyken preset hemen değişir; hızlı art arda tıklamada son preset geçerli | İzleyen yokken beklemenin anlamı yok |
 | Kablolarda ok yok, modüle girdiği ve çıktığı yerde küçük jak kutusu var; sinyal gelince jak yanar | Furkan'ın isteği |
@@ -189,6 +189,60 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 **ONNX** (M2 CPU): regresyon 30,7 MB ve 0,03 s. Flow 59,9 MB (kodlayıcı 30,1, adım 29,5, çözücü 0,2); 16 aday ve 32 adım 1,9 s, motorda çalmak 0,2 s. PyTorch ile en büyük parametre farkı, aralığın yüz binde 7'si.
 
 **Doğrulanmadı:** CUDA (bf16, `torch.compile`), `ml/runpod.sh` gerçek bir pod'da, pod'u durdurma ve silme, gerçek `/etc/rp_environment` ve gerçek cgroup sınırı, bu değişikliklerin Linux'ta derlenmesi. Script'in adımları Mac'te sahte GPU komutuyla ve küçük modelle çalıştırıldı; ortam, çekirdek ve kapatma kuralları sahte dosyalar ve sahte `runpodctl` ile denendi.
+
+## H. Model plugin'de (27 Aralık 2026)
+İstenen iş [15](15-V4-Plugin-Model-Promptu.md) dosyasında. Kod `Plugin/Model/` altında, kullanımı [ml/README.md](../ml/README.md) içinde. Model: `flow-300000`, 16 aday.
+
+| Karar | Neden |
+|---|---|
+| Plugin biçimi yalnızca VST3; Standalone denemek için duruyor | Furkan'ın kararı. AU çıkarıldı |
+| V4'ün bütün yerel dosyaları `synths/SynthV4/local/` altında, yalnızca Python ortamı `~/ss-v4-ml/venv` içinde | Tek klasör. T7 exFAT, sembolik bağ tutmuyor |
+| DataGen repo içine yalnızca git'in yok saydığı yere yazar | Setler yanlışlıkla commit'e girmesin |
+| Model dosyaları derlemede pakete kopyalanır, kaynak `SSV4_MODEL_DIR`. Model yoksa plugin yine derlenir ve çalışır | Model değiştirmek kod değiştirmeden olsun |
+| Her şey `model.json`'dan okunur; parametre şeması uymazsa model yüklenmez, neden panelde yazar | Yanlış model sessizce saçma patch vermesin |
+| Uzaklık da ONNX: `distance.onnx`. `metrics.py` ile farkı en çok 1,5e-4 dB | Mel hesabını C++'ta ikinci kez yazmak V3'teki hatanın (03) kaynağıydı |
+| ONNX oturumları bir kez açılır, aynı süreçteki plugin'ler paylaşır | Her kopya ayrı bellek harcamasın |
+| Arama tek arka plan thread'inde, çekirdeklerin yarısıyla | Çalan ses etkilenmesin |
+| Bulunan nota 24–84 dışındaysa oktav kaydırılır, nota bulunamazsa 60 | Model yalnızca bu aralığı gördü. Furkan onayladı |
+| Güven: 16 adayın seçilenle aynı fikirde olma oranı (menüde aynı seçim, knob'da ±0,1) | Furkan onayladı |
+| Yeni ses, preset, Random, proje açma veya pencereyi kapatma aramayı iptal eder | Kullanıcının son hareketi geçerli. Furkan onayladı |
+| Yalnızca seçilen patch knob'lara ulaşır, `PatchGlide` ile | Adayların hiçbiri duyulmaz |
+| Testlerdeki bellek sayacı artık thread'e özel değişken kullanmıyor | macOS'ta yeni bir thread'de ilk erişim bellek ayırıyor ve sayaç kendini çağırıp çöküyordu |
+
+**C++ ile Python** (`deneme-100`, aynı ses, nota ve gürültü): 100 klibin 99'unda aynı aday seçildi. Kalan bir klibin (45) başını plugin'in sessizlik kuralı kesti, aşağıya bak. Öteki 99 klipte parametre farkı aralığın on binde birinden, uzaklık farkı 0,09 dB'den küçük.
+
+| `deneme-100`, seçilen adayın uzaklığı | Ortalama |
+|---|---|
+| Python, etiketteki nota | 4,83 dB |
+| Plugin, etiketteki nota | 4,86 dB (ortanca 4,26, standart hata 0,34) |
+| Plugin, notayı kendisi bulunca | 5,30 dB (ortanca 4,60) |
+| 300 bin raporu, 1000 klip | 4,75 dB |
+
+Üçüncü satır plugin'deki gerçek kullanım; etiketteki notaya göre 0,43 dB daha kötü (standart hata 0,17). 45 klipte nota bulunamadı ve 60 kullanıldı. Bulunan 55 notanın 43'ü osilatör A'nın perdesiyle uyuşuyor (oktav farkı sayılmadan, ±1 yarım ton); etiketteki notayla uyuşması beklenmez, Coarse sesi kaydırıyor.
+
+**Süre** (M2, 100 aramanın ortancası, başka ölçüm çalışmazken): encoder 0,03 s, adımlar 2,09 s, 16 adayı çalmak 0,13 s, uzaklık 0,30 s; toplam 2,6 s, aramaların %95'i 3,3 s'nin altında. Oturumların ilk açılışı bir kez 1,7 s. **Bellek:** oturumlar açılınca 107 MB, aramalardan sonra 292 MB, en yüksek 466 MB (tek başına çalışan arama programı).
+
+**Baştaki sessizlik: kural önerisi, karar Furkan'da.** Bugünkü kural başı, −80 dB altında en az 100 ms veya −60 dB altında en az 200 ms sürerse kesiyor. İki sorunu ölçüldü:
+
+1. Kısa sessizlik kalıyor ve sonucu bozuyor (`ml/leading_silence.py`, 20 klip, uzaklık sessizlik eklenmemiş asıl klibe göre):
+
+| Eklenen | Attack hatası (knob, 0–1) | Uzaklık | Artış (standart hata) |
+|---|---|---|---|
+| 0 ms | 0,024 | 4,51 dB | |
+| 10 ms | 0,119 | 4,95 dB | +0,44 (0,15) |
+| 30 ms | 0,071 | 5,64 dB | +1,13 (0,38) |
+| 80 ms | 0,095 | 6,44 dB | +1,93 (0,44) |
+
+   Bozulma en çok hızlı attack'larda: 1,7 ms'lik attack, 10 ms sessizlikle 33–37 ms çıkıyor.
+
+2. −60 dB kolu gerçek yavaş açılışı da kesebiliyor. Klip 45, 256 ms boyunca −60 dB altında; kesilince uzaklık 8,30'dan 11,52 dB'ye çıktı. Kural seçilirken bakılan 1000 klipte böylesi yoktu (en uzunu 178 ms).
+
+**Öneri:** −60 dB kolunu kaldır, −80 dB altındaki başı 5 ms'den uzunsa kes.
+- Sessizlik eklenen 20 klipte uzaklık, eklenen süreden bağımsız olarak 4,48 dB'ye, attack hatası 0,026'ya iniyor.
+- Bedeli: 1100 eğitim klibinin 15'i (%1,4) kendiliğinden bu kadar yavaş açılıyor. Onlarda uzaklık ortalama 0,25 dB artıyor (standart hata 0,14), en kötüsünde 2,0 dB. Bu ölçümde klip 45'i eski kural yine kestiği için onun yeni kuralla sonucu bilinmiyor.
+- Sınırı: yalnızca gerçekten sessiz başlangıcı düzeltir. Gürültü tabanı −80 dB'nin üstünde olan kayıtlarda baş yine kalır, ölçülmedi.
+
+**Doğrulanmadı:** Cubase'de açılış ve arama. Standalone'da elle ses bırakma: uygulama açıldı ve çalışır kaldı, ama ekran izni olmadığı için arama orada denenmedi; aynı arayüz test programında gerçek modelle denendi. Gerçek kayıtlarla ölçüm yapılmadı. Yeni CMake ayarları Linux'ta denenmedi. Plugin Homebrew'daki ONNX Runtime'a bağlı, başka bir Mac'te aynı kurulum olmadan açılmaz.
 
 ## Doğrulanmayanlar
 - Linux derlemesi, `runpod.sh` ve glibc bellek sayacı hiç çalıştırılmadı: OrbStack kurulu değildi. Motor, üretici ve üretici testleri macOS'taki GCC 15 ile hatasız derleniyor, ama bu Linux testinin yerini tutmaz.
