@@ -57,7 +57,7 @@ def squeeze(t, params, schema, bin_ms=20):
         **{k: t[k] for k in ("machine", "cores", "os", "block", "budget_us", "seconds", "blocks", "median_us", "p99_us", "max_us", "over_budget", "missed_deadline", "preset", "paint_ms")},
         "search": t["searches"][0], "stages": [[round(at, 3), STATUS[s], k] for at, s, k in t["stages"]],
         "took": [round(v) for v in t["took_us"]], "bin_ms": bin_ms,
-        "lanes": [{"group": groups[i], "busy": "".join(str(min(9, round(9 * v / bin_ms))) for v in busy[i])} for i in keep],
+        "lanes": [{"group": groups[i], "busy": "".join(str(min(9, max(round(9 * v / bin_ms), int(v > 0.005 * bin_ms)))) for v in busy[i])} for i in keep],
         "row_times": [round(v, 3) for v in rows[:, 0]], "voices": rows[:, 1].astype(int).tolist(),
         "params": [{"name": params[t["params"][k]]["name"], "module": module[t["params"][k]], "values": np.round(rows[:, 2 + k] * 99).astype(int).tolist()} for k in moved],
     }

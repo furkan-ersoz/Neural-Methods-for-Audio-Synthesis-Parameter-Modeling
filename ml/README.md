@@ -25,7 +25,7 @@ DataGen setini okur, bir sesten 47 parametreyi ve nota süresini bulan modeli e�
 **Kurulum** (dal önce GitHub'a push edilmiş olmalı; depo büyük, yalnızca gereken klasörler iner):
 
 ```bash
-cd /workspace && git clone --depth 1 --filter=blob:none --sparse --branch v4-egitim https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling.git SS && cd SS && git sparse-checkout set ml synths/SynthV4
+cd /workspace && git clone --depth 1 --filter=blob:none --sparse https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling.git SS && cd SS && git sparse-checkout set ml synths/SynthV4
 ```
 
 **10 bin klip denemesi:** önce hız, sonra hepsi.
@@ -76,7 +76,7 @@ cmake -S . -B cmake-build-release -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
 ~/ss-v4-ml/venv/bin/python -m pytest ml/tests
 ```
 
-**Plugin'deki model:** `SSV4_MODEL_DIR` (CMake ayarı, varsayılan `synths/SynthV4/local/runs/flow-300000/onnx`) derlemede pakete kopyalanır. Başka bir çalışmayı denemek için onu aktarıp ayarı değiştir:
+**Plugin'deki model:** `SSV4_MODEL_DIR` (CMake ayarı, varsayılan `synths/SynthV4/model`, flow-300000'in aktarılmış hali) derlemede pakete kopyalanır. Başka bir çalışmayı denemek için onu aktarıp ayarı değiştir:
 
 ```bash
 cmake -S . -B cmake-build-release -DSSV4_MODEL_DIR="$PWD/synths/SynthV4/local/runs/CALISMA/onnx" && cmake --build cmake-build-release -j8

@@ -1,0 +1,222 @@
+{
+ "totals": {
+  "real": {
+   "count": 8,
+   "nearer": 8,
+   "found": [
+    6.27,
+    6.01
+   ],
+   "one": [
+    9.25,
+    6.19
+   ],
+   "mean_patch": [
+    20.99,
+    20.35
+   ],
+   "random": [
+    21.13,
+    21.1
+   ],
+   "random_best": [
+    8.29,
+    8.99
+   ]
+  },
+  "nsynth": {
+   "count": 200,
+   "nearer": 188,
+   "found": [
+    6.39,
+    5.54
+   ],
+   "one": [
+    9.89,
+    8.42
+   ],
+   "mean_patch": [
+    22.36,
+    22.33
+   ],
+   "random": [
+    21.21,
+    20.99
+   ],
+   "random_best": [
+    10.1,
+    9.17
+   ]
+  },
+  "own": {
+   "count": 100,
+   "nearer": 96,
+   "found": [
+    5.26,
+    4.6
+   ],
+   "one": [
+    7.93,
+    6.48
+   ],
+   "mean_patch": [
+    19.66,
+    19.51
+   ],
+   "random": [
+    21.65,
+    21.27
+   ],
+   "random_best": [
+    10.65,
+    10.51
+   ]
+  }
+ },
+ "freesound": [
+  {
+   "title": "Cricket 1.wav",
+   "url": "https://freesound.org/people/deleted_user_2104797/sounds/164482/",
+   "found": 0.88,
+   "one": 0.88,
+   "mean_patch": 23.74,
+   "random": 18.91,
+   "random_best": 4.66
+  },
+  {
+   "title": "Level Clear 2",
+   "url": "https://freesound.org/people/CAT-FOX_ALEX/sounds/888523/",
+   "found": 2.51,
+   "one": 4.55,
+   "mean_patch": 18.47,
+   "random": 20.57,
+   "random_best": 4.17
+  },
+  {
+   "title": "107 jingle bells",
+   "url": "https://freesound.org/people/josefpres/sounds/888506/",
+   "found": 2.55,
+   "one": 2.85,
+   "mean_patch": 20.16,
+   "random": 23.46,
+   "random_best": 2.84
+  },
+  {
+   "title": "Glass Break",
+   "url": "https://freesound.org/people/unfa/sounds/221528/",
+   "found": 4.76,
+   "one": 4.76,
+   "mean_patch": 20.54,
+   "random": 22.6,
+   "random_best": 6.9
+  },
+  {
+   "title": "KICK 9 C.wav",
+   "url": "https://freesound.org/people/music128bar/sounds/678632/",
+   "found": 7.27,
+   "one": 7.62,
+   "mean_patch": 25.57,
+   "random": 21.39,
+   "random_best": 11.08
+  },
+  {
+   "title": "powerbelch2.wav",
+   "url": "https://freesound.org/people/plingativator/sounds/101166/",
+   "found": 8.58,
+   "one": 18.11,
+   "mean_patch": 17.89,
+   "random": 20.81,
+   "random_best": 11.65
+  },
+  {
+   "title": "Jumpscare (Harrowing)",
+   "url": "https://freesound.org/people/SilverIllusionist/sounds/887846/",
+   "found": 11.67,
+   "one": 22.0,
+   "mean_patch": 16.63,
+   "random": 18.89,
+   "random_best": 12.08
+  },
+  {
+   "title": "F# phrase on Native American Flute",
+   "url": "https://freesound.org/people/skylarjulian/sounds/558999/",
+   "found": 11.97,
+   "one": 13.28,
+   "mean_patch": 24.92,
+   "random": 22.44,
+   "random_best": 12.95
+  }
+ ],
+ "nsynth": [
+  {
+   "family": "mallet",
+   "found": 2.28,
+   "random_best": 4.87,
+   "nearer": 19,
+   "of": 20
+  },
+  {
+   "family": "guitar",
+   "found": 3.84,
+   "random_best": 6.15,
+   "nearer": 19,
+   "of": 20
+  },
+  {
+   "family": "keyboard",
+   "found": 4.05,
+   "random_best": 7.38,
+   "nearer": 19,
+   "of": 20
+  },
+  {
+   "family": "bass",
+   "found": 4.83,
+   "random_best": 8.41,
+   "nearer": 20,
+   "of": 20
+  },
+  {
+   "family": "string",
+   "found": 6.02,
+   "random_best": 9.64,
+   "nearer": 19,
+   "of": 20
+  },
+  {
+   "family": "organ",
+   "found": 6.76,
+   "random_best": 9.9,
+   "nearer": 18,
+   "of": 20
+  },
+  {
+   "family": "reed",
+   "found": 6.78,
+   "random_best": 10.64,
+   "nearer": 19,
+   "of": 20
+  },
+  {
+   "family": "flute",
+   "found": 7.5,
+   "random_best": 12.75,
+   "nearer": 20,
+   "of": 20
+  },
+  {
+   "family": "brass",
+   "found": 7.62,
+   "random_best": 13.19,
+   "nearer": 20,
+   "of": 20
+  },
+  {
+   "family": "vocal",
+   "found": 14.19,
+   "random_best": 18.07,
+   "nearer": 15,
+   "of": 20
+  }
+ ]
+}

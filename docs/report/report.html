@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Neuroscillator V4: finding synthesizer patches with flow matching</title>
+<style>
+@page { size: A4; margin: 20mm 21mm 20mm; }
+body { font: 10pt/1.45 "Charter","Georgia",serif; color: #111; margin: 0; }
+h1 { font: 600 19pt/1.2 "Helvetica Neue",sans-serif; margin: 0 0 3mm; }
+h2 { font: 600 12pt/1.3 "Helvetica Neue",sans-serif; margin: 6mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 2.4mm; } .by { color: #444; margin-bottom: 5mm; }
+.abstract { border-left: 2px solid #2f6fc4; padding-left: 4mm; margin-bottom: 4mm; }
+table { border-collapse: collapse; font: 8.2pt/1.35 "Helvetica Neue",sans-serif; margin: 2mm 0 1mm; width: 100%; }
+th { text-align: left; font-weight: 600; border-bottom: 1px solid #111; padding: 1mm 1.5mm; }
+td { border-bottom: .5px solid #ccc; padding: .8mm 1.5mm; font-variant-numeric: tabular-nums; }
+figure, .t { margin: 3mm 0 4mm; break-inside: avoid; } img { width: 100%; display: block; }
+figcaption, .cap { font: 8.2pt/1.4 "Helvetica Neue",sans-serif; color: #444; margin-top: 1mm; }
+ul, ol { margin: 0 0 2.4mm; padding-left: 5mm; } li { margin-bottom: 1mm; } a { color: #2f6fc4; text-decoration: none; }
+</style>
+<h1>Neuroscillator V4: finding synthesizer patches with flow matching</h1>
+<p class="by">Furkan Ersöz · December 2026 · <a href="https://furkanersoz.com/projects/neural-synth-sound-matching/">project page with sound</a></p>
+<p class="abstract">Neuroscillator is a synthesizer plugin that looks for its own knob positions: given a recording of one note, it proposes sixteen patches with a flow matching model, plays all of them with the real synth engine and keeps the nearest one. On eight recordings from Freesound the found patch was nearer than the best of sixteen random patches in all cases (6.27 against 8.29 dB mean log-mel distance), on 200 notes of the NSynth test set in 188 (6.39 against 10.10 dB). On unseen sounds of the synth itself it reaches 4.75 dB, about the same as looking up the nearest of 300,000 training clips (4.65 dB). In 88,608 audio blocks computed while a search was running, none was late.</p>
+
+<h2>1. Problem</h2>
+<p>Programming a synthesizer towards a sound one has in mind is slow, and the inverse problem is ambiguous: many patches give the same or nearly the same sound. A network trained to predict <i>one</i> patch learns a compromise between the valid answers, which may itself be a bad answer. Hayes et al. [1] showed that this can be treated as sampling from a distribution over parameters with flow matching. This project applies the idea to a complete, playable synthesizer with 47 parameters, and puts the synth into the loop at the end: candidates are not judged by a network but by playing them.</p>
+
+<h2>2. The synthesizer</h2>
+<p>The engine is C++17 without any framework. Two wavetable oscillators (eight tables, unison, sync, bend, fold, FM from B to A) and a noise source are mixed after their own level controls, then pass a filter with drive (low-pass, band-pass, high-pass, notch types), an amplifier envelope, delay, reverb and a look-ahead limiter. A second envelope and two LFOs each modulate one chosen target. 16 voices, sample-accurate MIDI. Audio is computed in fixed ticks, so the result does not depend on the block size of the host.</p>
+<p>Two properties matter for learning. Every parameter can be heard: I measured the effect of each of the 47 and found no two that do the same job. And a seed always gives the same patch and the same sound, so data can be reproduced instead of stored.</p>
+<figure style="width:88%;margin-left:auto;margin-right:auto"><img src="../synthv4.png" alt="Plugin window"><figcaption>Figure 1. The plugin after a search. The target sound is at the bottom left.</figcaption></figure>
+
+<h2>3. Data</h2>
+<p>A headless generator draws a patch, a note (MIDI 24 to 84) and a note length (0.2 to 3 s), plays 4 seconds at 44.1 kHz and stores the sound with its labels. Continuous parameters are drawn evenly over the travel of their knob, modules are switched on by chance (second oscillator 50 %, noise 30 %, second envelope 50 %, each LFO 50 %, delay and reverb 30 %). Clips that stay silent and fundamentals below 30 Hz are rejected before anything is written. Where two label sets describe the same sound, one is chosen: the slower of two LFOs is always the first, and without FM the louder oscillator is always A. The training set has 300,000 clips, validation and test 1000 each.</p>
+
+<h2>4. Model</h2>
+<ul>
+<li><b>Input:</b> log-mel spectrogram with 128 bands from 30 Hz to 20 kHz, 10 ms hop, floor −60 dB, normalised per band; plus the note as a token.</li>
+<li><b>Encoder:</b> transformer over 16 × 16 patches of the spectrogram [5], 4 layers, width 384, 6 heads.</li>
+<li><b>Decoder:</b> 4 layers, width 256, 4 heads. Every parameter is one token with its own input and output weights. Each layer attends to the other parameters and to the encoder's output; time enters through AdaLN-Zero [4].</li>
+<li><b>Output space:</b> 203 numbers: one per continuous parameter, one per option of a choice, one per on/off switch and one for the note length.</li>
+<li><b>Training:</b> the network learns the velocity of a straight path from noise to the patch [2], with the sound left out for 10 % of the clips so that classifier-free guidance [3] is possible. Batch 128, learning rate 3 × 10<sup>−4</sup>, averaged weights (EMA 0.999).</li>
+<li><b>Sampling:</b> 32 Euler steps, guidance 2, 16 candidates at once. The engine plays them, and the smallest log-mel distance to the target wins.</li>
+</ul>
+<p>The model has 14.5 million weights. Training took 110 minutes on one RTX 3090. The validation loss is lowest at step 86,000 of 140,000 (Figure 2); these weights are used. A regression model with the same encoder serves as the comparison.</p>
+<figure><img src="results.svg" alt="Loss curves, and results per NSynth family"><figcaption>Figure 2. Left: loss of the flow model. Right: mean distance on NSynth by instrument family, 20 notes each.</figcaption></figure>
+
+<h2>5. Results on sounds of the synth</h2>
+<p>The distance is the mean absolute difference of two log-mel spectrograms in dB. Predictions are played with a different noise seed than the target, which gives the floor in the first row.</p>
+<div class="t"><table><tr><th>1000 test clips</th><th>mean dB</th><th>median dB</th><th>spectral</th><th>silent</th></tr>
+<tr><td>true patch, other noise seed</td><td>0.28</td><td>0.00</td><td>0.131</td><td>0</td></tr>
+<tr><td>nearest of 300,000 training clips</td><td>4.65</td><td>4.27</td><td>1.523</td><td>0</td></tr>
+<tr><td>flow, best of 16</td><td>4.75</td><td>3.98</td><td>1.436</td><td>15</td></tr>
+<tr><td>regression, one answer</td><td>5.90</td><td>5.03</td><td>1.541</td><td>11</td></tr>
+<tr><td>flow, one answer</td><td>7.07</td><td>5.67</td><td>1.690</td><td>34</td></tr>
+<tr><td>average patch</td><td>18.86</td><td>19.08</td><td>3.345</td><td>0</td></tr>
+<tr><td>random patch</td><td>21.44</td><td>20.50</td><td>3.309</td><td>16</td></tr></table>
+<p class="cap">Table 1. The true note is given. “Spectral” is a multi-resolution spectral distance, “silent” the number of predictions without sound.</p></div>
+<p>The flow model does not clearly beat the lookup: it is ahead in the median and the spectral distance, behind in the mean, and the 0.1 dB between the means was not tested for significance. With one answer it is worse than regression. Its advantage comes from proposing several patches and letting the synth decide.</p>
+<p>Attack, note length, reverb and delay, and which modules are on, are recovered well (R² of 0.96 for the attack; balanced accuracy of 0.96 for reverb on or off). Coarse tuning and the details of the second oscillator and second LFO are not. More data helped: a model trained on 2000 clips reached 7.14 dB on a set of 200.</p>
+
+<h2>6. Results on recordings</h2>
+<p>These tests run the search code of the plugin, including its pitch detection. The recordings are eight sounds from Freesound that were collected before the measurement, and 200 notes of the NSynth test set, 20 per family, drawn with a fixed seed. None was used in training and none was left out. Trying sixteen patches helps by itself, so the baseline is the best of sixteen <i>random</i> patches.</p>
+<div class="t"><table><tr><th>mean / median dB</th><th>found</th><th>first candidate</th><th>average patch</th><th>random</th><th>best of 16 random</th><th>found is nearer</th></tr><tr><td>Freesound</td><td>6.27 / 6.01</td><td>9.25 / 6.19</td><td>20.99 / 20.35</td><td>21.13 / 21.10</td><td>8.29 / 8.99</td><td>8 / 8</td></tr><tr><td>NSynth test</td><td>6.39 / 5.54</td><td>9.89 / 8.42</td><td>22.36 / 22.33</td><td>21.21 / 20.99</td><td>10.10 / 9.17</td><td>188 / 200</td></tr><tr><td>this synth</td><td>5.26 / 4.60</td><td>7.93 / 6.48</td><td>19.66 / 19.51</td><td>21.65 / 21.27</td><td>10.65 / 10.51</td><td>96 / 100</td></tr></table>
+<p class="cap">Table 2. NSynth is recorded at 16 kHz and empty above 8 kHz, so its numbers cannot be compared directly with the other rows.</p></div>
+<p>The result depends on the kind of sound. Mallets average 2.28 dB, vocal notes 14.19 dB, and for 5 of 20 vocal notes a random patch was nearer. Two Freesound results win only narrowly: a scream (11.67 against 12.08) and a flute phrase with several notes (11.97 against 12.95). Pitch detection is a weak link; it named the right note for 3 of 20 flutes, 9 of 20 mallets and 11 of 20 basses. When it finds nothing, the search assumes middle C.</p>
+
+<h2>7. Searching while the synth plays</h2>
+<p>The audio thread allocates no memory, takes no locks and opens no files; a test counts allocations and fails if there is one. The window reads its data from a lock-free triple buffer. The search runs on background threads and uses half of the cores. Only the finished patch reaches the parameters.</p>
+<p>To check that this holds under load, a test program calls the plugin like a sound card does, with the thread priority macOS gives to audio threads, and notes the start and end of every block while the window is painted 30 times a second.</p>
+<figure><img src="blocks.svg" alt="Time per audio block during a run with one search"><figcaption>Figure 3. One recorded run, 128 samples per block. The time per block does not change during the search (median 56 µs before, 60 µs during). Afterwards it is 209 µs, because the found patch rings longer and holds more voices.</figcaption></figure>
+<div class="t"><table><tr><th>62 s each</th><th>block</th><th>budget µs</th><th>median</th><th>99 %</th><th>longest</th><th>late</th></tr><tr><td>playing only</td><td>64</td><td>1,451</td><td>40</td><td>141</td><td>205</td><td>0 / 42,721</td></tr><tr><td>playing only</td><td>128</td><td>2,902</td><td>68</td><td>184</td><td>238</td><td>0 / 21,360</td></tr><tr><td>playing only</td><td>256</td><td>5,805</td><td>164</td><td>738</td><td>848</td><td>0 / 10,680</td></tr><tr><td>playing and searching</td><td>64</td><td>1,451</td><td>131</td><td>624</td><td>906</td><td>0 / 42,721</td></tr><tr><td>playing and searching</td><td>128</td><td>2,902</td><td>299</td><td>786</td><td>946</td><td>0 / 21,360</td></tr><tr><td>playing and searching</td><td>256</td><td>5,805</td><td>578</td><td>1,435</td><td>2,754</td><td>0 / 10,680</td></tr><tr><td>16 voices and searching</td><td>64</td><td>1,451</td><td>139</td><td>264</td><td>424</td><td>0 / 42,721</td></tr><tr><td>16 voices and searching</td><td>128</td><td>2,902</td><td>284</td><td>488</td><td>696</td><td>0 / 21,360</td></tr><tr><td>16 voices and searching</td><td>256</td><td>5,805</td><td>566</td><td>1,028</td><td>1,618</td><td>0 / 10,680</td></tr></table>
+<p class="cap">Table 3. Apple M2, macOS 26.5, 44.1 kHz. “16 voices” uses the most expensive factory preset. This is a test program, not a DAW, on one machine.</p></div>
+<p>A search takes 2.6 s (median) on the idle machine: 0.03 s for the encoder, 2.1 s for the 32 steps, 0.13 s to play sixteen candidates and 0.3 s to compare them.</p>
+
+<h2>8. What went wrong before</h2>
+<p>The previous version (V3, a graduation project at Ankara University, BLM 4061–4062, supervised by Prof. Dr. Şahin Emrah) had 70 parameters and thirteen networks, and its patches were only a little nearer than random ones. The causes were found by measurement: an FFT input filled with zeros in between, which showed every sound an octave too low; oscillator levels that could be swapped without any audible change; LFOs too slow for the length of the clips; and an evaluation that gave the networks information no recording has. V4 was rewritten from an empty engine. The parts now share code wherever possible: the plugin's Random button and the data generator call the same function, and the spectrogram is part of the exported model, so there is no second implementation to disagree with it.</p>
+
+<h2>9. Limits</h2>
+<p>One note of one sound, 4 seconds at most. The training data has no noise, room or microphone colour. The distance is a spectrogram difference, not a listening test; no listening test was made. All timing comes from one computer. The Windows and Linux builds pass the automatic tests but have not been tried in a DAW. Next steps are training data closer to real recordings, a better pitch detector and fewer sampling steps.</p>
+
+<h2>References</h2>
+<ol style="font-size:8.8pt">
+<li>B. Hayes, C. Saitis, G. Fazekas. Audio synthesizer inversion in symmetric parameter spaces with approximately equivariant flow matching. arXiv:2506.07199, 2025.</li>
+<li>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le. Flow Matching for Generative Modeling. arXiv:2210.02747, 2022.</li>
+<li>J. Ho, T. Salimans. Classifier-Free Diffusion Guidance. arXiv:2207.12598, 2022.</li>
+<li>W. Peebles, S. Xie. Scalable Diffusion Models with Transformers. arXiv:2212.09748, 2022.</li>
+<li>Y. Gong, Y.-A. Chung, J. Glass. AST: Audio Spectrogram Transformer. arXiv:2104.01778, 2021.</li>
+<li>NSynth dataset, Google Magenta, CC BY 4.0. Freesound recordings are credited on the project page.</li>
+</ol>
+</html>

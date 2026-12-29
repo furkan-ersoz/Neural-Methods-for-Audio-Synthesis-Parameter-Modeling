@@ -251,8 +251,23 @@ Kod `ml/` altında, kullanımı [ml/README.md](../ml/README.md) içinde, istenen
 
 **Doğrulanmadı:** Cubase'de açılış ve arama. Standalone'da elle ses bırakma: uygulama açıldı ve çalışır kaldı, ama ekran izni olmadığı için arama orada denenmedi; aynı arayüz test programında gerçek modelle denendi. Gerçek kayıtlarla ölçüm yapılmadı. Yeni CMake ayarları Linux'ta denenmedi. Plugin Homebrew'daki ONNX Runtime'a bağlı, başka bir Mac'te aynı kurulum olmadan açılmaz.
 
+## I. Yayın (29 Aralık 2026)
+Ayrıntı ve ölçümler [17](17-V4-Yayin-Gunlugu.md) içinde.
+
+| Karar | Neden |
+|---|---|
+| AU geri geldi (yalnızca macOS) | Furkan'ın yayın isteği: Logic ve diğer AU programları VST3 açmıyor. `auval` geçiyor |
+| Model repoda, `synths/SynthV4/model` içinde (60 MB, 4 ONNX dosyası) | Repoyu indiren herkes ve CI derleyebilsin |
+| ONNX Runtime 1.26.0 resmi paketten iniyor, SHA-256'sı sabit; Homebrew'a bağ yok | Başka bir Mac'te Homebrew yok, plugin orada açılmazdı |
+| Plugin ONNX Runtime'a bağlanmıyor, kendi kopyasını tam yoldan açıyor | DAW'da başka bir plugin'in farklı sürümüyle karışmasın |
+| Her paket (VST3, AU, Standalone) kendi modelini ve kütüphanesini taşıyor | Kullanıcı yalnızca bir tanesini kopyalayabilir. Bedeli boyut: Mac paketi yaklaşık 200 MB |
+| Intel Mac paketi yok | ONNX Runtime 1.24'ten beri Intel Mac için yayınlanmıyor |
+| Windows'ta test programlarının yığını 8 MB | Testler bütün plugin'i yığına koyuyor, Windows'un 1 MB'ı yetmiyordu. Plugin'in kendisi yığında durmaz |
+| Windows'ta bellek sayacı yalnızca `new`/`delete` görür | Orada `malloc` için macOS ve glibc'deki gibi bir dinleme noktası yok. Tam sayım Mac ve Linux'ta yapılıyor |
+| Motor WebAssembly'ye de derleniyor (`Web/`) | Sitede kurulum olmadan çalınabilsin. 50 patch'te yerel motorla ortanca fark sesin 110 dB altında, en kötüsü 27 dB altında |
+
 ## Doğrulanmayanlar
-- Linux derlemesi, `runpod.sh` ve glibc bellek sayacı hiç çalıştırılmadı: OrbStack kurulu değildi. Motor, üretici ve üretici testleri macOS'taki GCC 15 ile hatasız derleniyor, ama bu Linux testinin yerini tutmaz.
+- Linux ve Windows derlemesi CI'da testlerden geçiyor (bölüm I), ama o sistemlerde bir DAW'da denenmedi.
 - Mac ve Linux'ta üretilen setler bit bit aynı olmayabilir, matematik kütüphaneleri farklı.
 - Random karakterlerinin tınısı kulakla dinlenmedi; bas, lead ve pad farkı ölçümle doğrulandı.
 - Gerçek pencere testinde (`Device.aNewPatchNeverBlocksTheWindow`, elle çalıştırılır) arada tek bir kare 16 ms sınırını aşıyor (18–24 ms). Yakalanan örnekte bizim işimiz 10,4 ms, kalanı sistemin bekletmesiydi. Sınır gevşetilmedi.

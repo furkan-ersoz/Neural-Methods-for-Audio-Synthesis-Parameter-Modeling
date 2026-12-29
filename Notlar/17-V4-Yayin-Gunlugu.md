@@ -41,3 +41,42 @@ Gerçek kayıtlar: plugin'in kendi yolu, 16 aday, log-mel dB, hiçbir ses elenme
 - **NSynth 16 kHz**, 8 kHz üstü boş. Boş bantlar her patch'e aynı tabanda yakın göründüğü için sayılar 44,1 kHz seslerle birebir karşılaştırılamaz.
 - **Nota algılama NSynth'te zayıf:** flute 3/20, mallet 9/20, bass 11/20. Bulunamayınca arama nota 60 ile yapılıyor.
 - Freesound seslerinden ikisi (Jumpscare, flüt) rastgele en iyiyi yalnızca 0,4 ve 1,0 dB ile geçiyor.
+
+## Aşama 3: gerçek zamanlılık
+
+Araç: `Tests/RealtimeTrace.cpp`. Ses kartı gibi davranır: bloğu saate göre ister, macOS'un ses thread'lerine verdiği öncelikle çalışır, her bloğun başını ve sonunu ve her thread'in işlemci süresini yazar. Pencere saniyede 30 kez çizilir. M2, 44,1 kHz, durum başına 62 saniye, süreler µs. "Ağır" durum, 16 sesli Sync Scream (en pahalı factory preset).
+
+| | Blok | Bütçe | Ortanca | %99 | En uzun | Geciken |
+|---|---|---|---|---|---|---|
+| Yalnızca çalma | 64 | 1451 | 40 | 141 | 205 | 0 / 42721 |
+| Yalnızca çalma | 128 | 2902 | 68 | 184 | 238 | 0 / 21360 |
+| Yalnızca çalma | 256 | 5805 | 164 | 738 | 848 | 0 / 10680 |
+| Çalma ve arama | 64 | 1451 | 131 | 624 | 906 | 0 / 42721 |
+| Çalma ve arama | 128 | 2902 | 299 | 786 | 946 | 0 / 21360 |
+| Çalma ve arama | 256 | 5805 | 578 | 1435 | 2754 | 0 / 10680 |
+| 16 ses ve arama | 64 | 1451 | 139 | 264 | 424 | 0 / 42721 |
+| 16 ses ve arama | 128 | 2902 | 284 | 488 | 696 | 0 / 21360 |
+| 16 ses ve arama | 256 | 5805 | 566 | 1028 | 1618 | 0 / 10680 |
+
+- Aramalar sürerken hesaplanan 88.608 bloğun hiçbiri bütçeyi aşmadı veya geç bitmedi.
+- "Çalma ve arama" satırları daha yüksek, ama nedeni arama değil: bulunan patch daha uzun çınlıyor, ses sayısı ortalama 4,8'den 8,7'ye çıkıyor. Filme alınan çalıştırmada ortanca blok aramadan önce 56, arama sırasında 60, yeni patch'ten sonra 209 µs.
+- İzlemenin bedeli (128 örnek): izleme kapalıyken ortancalar 72 ve 232, açıkken 68 ve 299 µs. Fark çalıştırmadan çalıştırmaya değişen patch'lerin içinde kalıyor.
+- Arama burada 2,9–3,2 saniye, boş makinede ortanca 2,6.
+- Video: test programının kendi çizdiği kareler (`film` kipi) ve kaydettiği ses, `evidence/film.py` ile birleştirildi. Ekran kaydı değil. İlk film 14 saniyede üç kez arıyordu; anlatım için tek aramayla yeniden çekildi, tablo eskisiyle aynı.
+
+## Aşama 4: CI
+
+| Tur | Sonuç | Düzeltme |
+|---|---|---|
+| 1 | Windows: yol 250 karakteri aşıyor. Linux: `-fPIC` yok, macOS koduna bağlı bir test | Kısa derleme klasörü, PIC, `#if JUCE_MAC` |
+| 2 | Windows: MSVC'de `__SSE__` tanımlı değil, lambda `pi`'yi göremiyor | İki satır |
+| 3 | macOS ve Linux yeşil. Windows: üç plugin testi çöküyor, bellek sayacı testi kalıyor | Test programlarına 8 MB yığın; Windows sayacı `new`/`delete` ile denenir |
+
+Motor testleri üç platformda da eşikler değiştirilmeden geçiyor.
+
+## Aşama 5–7: belgeler, sayfa, ekler
+
+- LICENSE'taki "open-source" sözü çıkarıldı. README, model kartı, sürüm notları ve 5 sayfalık PDF rapor yazıldı (`docs/report/`).
+- Sayfa: `portfolio-website` klonunda, `neuroscillator-v4` dalı. Bütün oynatıcılara headless tarayıcıda basıldı, ses çıktığı ve sürenin ilerlediği ölçüldü.
+- Tarayıcı synth'i: motor 180 KB WebAssembly. 30 factory preset ve 20 rastgele patch'te yerel motorla karşılaştırıldı (`Web/compare.mjs`): fark ortanca −110 dB, en kötü −27 dB (Random, seed 3). Node'da gerçek zamanın ortalama %1,1'i.
+- Siteye arka plan sesiyle çakışmayı önleyen küçük bir ek yapıldı (`music.js`, `play-note.ts`).
