@@ -59,7 +59,7 @@ Araç: `Tests/RealtimeTrace.cpp`. Ses kartı gibi davranır: bloğu saate göre 
 | 16 ses ve arama | 256 | 5805 | 566 | 1028 | 1618 | 0 / 10680 |
 
 - Aramalar sürerken hesaplanan 88.608 bloğun hiçbiri bütçeyi aşmadı veya geç bitmedi.
-- "Çalma ve arama" satırları daha yüksek, ama nedeni arama değil: bulunan patch daha uzun çınlıyor, ses sayısı ortalama 4,8'den 8,7'ye çıkıyor. Filme alınan çalıştırmada ortanca blok aramadan önce 56, arama sırasında 60, yeni patch'ten sonra 209 µs.
+- "Çalma ve arama" satırları daha yüksek, ama nedeni arama değil: bulunan patch daha uzun çınlıyor, ses sayısı ortalama 4,8'den 8,7'ye çıkıyor. Filme alınan çalıştırmada ortanca blok aramadan önce 58, arama sırasında 60, yeni patch'ten sonra 204 µs.
 - İzlemenin bedeli (128 örnek): izleme kapalıyken ortancalar 72 ve 232, açıkken 68 ve 299 µs. Fark çalıştırmadan çalıştırmaya değişen patch'lerin içinde kalıyor.
 - Arama burada 2,9–3,2 saniye, boş makinede ortanca 2,6.
 - Video: test programının kendi çizdiği kareler (`film` kipi) ve kaydettiği ses, `evidence/film.py` ile birleştirildi. Ekran kaydı değil. İlk film 14 saniyede üç kez arıyordu; anlatım için tek aramayla yeniden çekildi, tablo eskisiyle aynı.
@@ -80,3 +80,16 @@ Motor testleri üç platformda da eşikler değiştirilmeden geçiyor.
 - Sayfa: `portfolio-website` klonunda, `neuroscillator-v4` dalı. Bütün oynatıcılara headless tarayıcıda basıldı, ses çıktığı ve sürenin ilerlediği ölçüldü.
 - Tarayıcı synth'i: motor 180 KB WebAssembly. 30 factory preset ve 20 rastgele patch'te yerel motorla karşılaştırıldı (`Web/compare.mjs`): fark ortanca −110 dB, en kötü −27 dB (Random, seed 3). Node'da gerçek zamanın ortalama %1,1'i.
 - Siteye arka plan sesiyle çakışmayı önleyen küçük bir ek yapıldı (`music.js`, `play-note.ts`).
+
+## Aşama 8: bağımsız denetim
+
+Yazıları yazmamış ayrı bir ajan sayfayı, README'yi, model kartını, raporu, sürüm notlarını ve taslakları kaynaklarla karşılaştırdı. Sonuç ve süre tablolarındaki bütün değerler doğru çıktı; 35 ifade yanlış, desteksiz veya yanıltıcıydı. Hepsi düzeltildi. Önemlileri:
+
+- Dinleme çiftleri aynı düzeyde değildi, tepe sınırı yüzünden 5 dB'ye kadar ayrılıyordu. `page_data.py` artık çifti birlikte ayarlıyor; ölçülen fark 1 dB'nin altında, yalnızca "Test sound 68" 4 dB.
+- "Sesler" (voices) denen zayıf aile, 20 notanın 19'unda tek bir sentetik ses. İnsan sesi ölçülmedi.
+- Perde bulucu NSynth'te 200 notanın 132'sinde doğru, 42'sinde yanlış, 26'sında sonuçsuz. Yalnızca flüt sayısı yazılmıştı.
+- Filmin ortancaları belgelenmemiş aralıklardandı. Bütün aralıklarla 58, 60 ve 204 µs.
+- 2000 klipli deneme yalnızca 1.050 adımdı; "daha çok veri yardım etti" cümlesi çıkarıldı.
+- Hiçbir platform DAW'da denenmedi; bu artık macOS satırında da yazıyor.
+- Plugin kendini 0.1.0 diye tanıtıyordu, `VERSION 4.0.0` verildi. Ad, bundle ID ve plugin kodu aynı.
+- "Kendi yazdığım motor" gibi cümleler tarafsız yazıldı. V4'ün Claude Code ile yazıldığını sayfada söyleyip söylememek Furkan'ın kararı.

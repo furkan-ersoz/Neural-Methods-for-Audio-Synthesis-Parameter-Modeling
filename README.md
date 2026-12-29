@@ -10,7 +10,7 @@ Give it a sound, get back a synthesizer patch you can play and edit. Neuroscilla
 
 | Platform | Contents | Tested |
 | --- | --- | --- |
-| [macOS, Apple silicon](https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling/releases/latest/download/Neuroscillator-macOS-arm64.zip) (macOS 14 or newer) | AU, VST3, standalone | on a Mac, with `auval` and pluginval |
+| [macOS, Apple silicon](https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling/releases/latest/download/Neuroscillator-macOS-arm64.zip) (macOS 14 or newer) | AU, VST3, standalone | automatic tests, `auval` and pluginval; not yet in a DAW |
 | [Windows, x64](https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling/releases/latest/download/Neuroscillator-Windows-x64.zip) | VST3, standalone | on a build server, with pluginval; not yet in a DAW |
 | [Linux, x64](https://github.com/furkan-ersoz/Neural-Methods-for-Audio-Synthesis-Parameter-Modeling/releases/latest/download/Neuroscillator-Linux-x64.zip) (glibc 2.35 or newer) | VST3, standalone | on a build server, with pluginval; not yet in a DAW |
 
@@ -43,7 +43,7 @@ flowchart LR
 
 - **Synth:** two wavetable oscillators (eight tables, warp, FM), noise, filter, two envelopes, two LFOs, delay, reverb; 47 parameters, 16 voices. Plain C++17 without JUCE; JUCE is only used for the plugin and its window.
 - **Model:** 14.5 million weights, trained on 300,000 sounds of this synth, exported to ONNX.
-- **Search:** about three seconds in the background, while the synth keeps playing.
+- **Search:** about three seconds on an Apple M2, longer on slower computers, in the background, while the synth keeps playing.
 
 ## Results
 
@@ -56,7 +56,7 @@ Distance is the mean difference of two log-mel spectrograms in dB. Lower is bett
 | 8 sounds from Freesound | **6.27** | 8.29 | 8 of 8 |
 | 200 notes from the NSynth test set (16 kHz) | **6.39** | 10.10 | 188 of 200 |
 
-**1000 unseen sounds of the synth itself.**
+**1000 unseen sounds of the synth itself.** The played note is given to the model.
 
 | | mean | median |
 | --- | --- | --- |
@@ -87,8 +87,8 @@ The numbers come from `evidence/` and `ml/results/300k/`.
 
 - It matches one note of one sound. Phrases, chords and mixes are outside of what it learned.
 - It hears the first 4 seconds.
-- Voices are its weakest family: 14.2 dB on average for the vocal notes of NSynth.
-- Pitch detection often fails on recordings; then the search assumes middle C.
+- NSynth's vocal notes, 19 of 20 from one synthetic voice, are its weakest family: 14.2 dB on average.
+- Pitch detection found no note in 6 of the 8 Freesound sounds; then the search assumes middle C. On NSynth it was right for 132 of 200 notes, and a wrong note is used as it is.
 - On sounds of its own synth it is on par with looking up the nearest training clip, not clearly better.
 - The search is not real time. Only the audio engine is.
 

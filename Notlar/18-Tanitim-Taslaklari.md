@@ -7,7 +7,7 @@ Sayfa: https://furkanersoz.com/projects/neural-synth-sound-matching/
 ## CV için üç madde (EN)
 
 - Built Neuroscillator, a synthesizer plugin (AU, VST3, standalone; C++17, JUCE) that finds its own patch for a target sound. A 14.5 M-parameter flow matching model proposes 16 patches, and the synth engine plays them to pick the nearest.
-- Matched 8 of 8 real recordings and 188 of 200 NSynth notes better than the best of 16 random patches; the model was trained only on 300,000 sounds of the synth itself (PyTorch, ONNX Runtime).
+- Matched 8 of 8 sounds from Freesound and 188 of 200 NSynth notes better than the best of 16 random patches; the model was trained only on 300,000 sounds of the synth itself (PyTorch, ONNX Runtime).
 - Kept the audio engine real-time safe: no late block in 88,608 blocks computed while the network was running (Apple M2), with allocation-free audio code, automatic tests and CI builds for macOS, Windows and Linux.
 
 ## LinkedIn (EN)
@@ -18,7 +18,7 @@ Give Neuroscillator a sound, and it gives you back a patch you can play and edit
 
 What I am happiest about is not the network. The previous version did not work, and measuring why was the turning point: one line in the FFT code made the model hear everything an octave too low. So for V4 I started again from an empty engine and measured every part.
 
-It is not magic. On 200 notes of real instruments it beat the best of sixteen random patches 188 times, and it is still weak on voices.
+It is not magic. On 200 notes of the NSynth test set it beat the best of sixteen random patches 188 times, and it is still weak on that set's vocal notes.
 
 You can hear the good and the bad examples, watch what every thread does during a search, and play the synth in your browser: [link]
 
@@ -30,7 +30,7 @@ Neuroscillator'a bir ses veriyorsun, sana çalabileceğin ve düzenleyebileceği
 
 En çok sevindiğim kısım ağın kendisi değil. Önceki sürüm işini yapmıyordu ve dönüm noktası nedenini ölçmek oldu: FFT kodundaki tek bir satır yüzünden model her sesi bir oktav pes duyuyordu. V4'e boş bir motorla başladım ve her parçayı ölçtüm.
 
-Sihir değil. Gerçek enstrümanlardan 200 notanın 188'inde on altı rastgele patch'in en iyisini geçti, insan sesinde hâlâ zayıf.
+Sihir değil. NSynth test setinden 200 notanın 188'inde on altı rastgele patch'in en iyisini geçti; o setin vokal notalarında hâlâ zayıf.
 
 İyi ve kötü örnekleri dinleyebilir, arama sırasında her thread'in ne yaptığını görebilir, synth'i tarayıcında çalabilirsin: [bağlantı]
 
@@ -47,7 +47,7 @@ Some parts that may interest people here:
 - The editor reads engine data through a lock-free triple buffer.
 - The same engine compiles to WebAssembly, so you can play it on the page.
 
-macOS (Apple silicon), Windows and Linux builds are free for personal, non-commercial use. The Windows and Linux builds pass pluginval on CI, but nobody has tried them in a DAW yet, so reports are very welcome.
+macOS (Apple silicon), Windows and Linux builds are free for personal, non-commercial use. All builds pass pluginval on CI, but none has been tried in a DAW yet [güncelle: Cubase denemesinden sonra], so reports are very welcome.
 
 [link]
 
@@ -55,14 +55,14 @@ macOS (Apple silicon), Windows and Linux builds are free for personal, non-comme
 
 **Neuroscillator 4.0.0: free wavetable synth that turns a sound into a patch**
 
-Drop a short sound on the plugin, wait about three seconds, and it sets its own knobs to come as close as it can. Everything stays editable.
+Drop a short sound on the plugin, wait a few seconds (about three on an Apple M2), and it sets its own knobs to come as close as it can. Everything stays editable.
 
 - Two wavetable oscillators with warp and FM, filter, two envelopes, two LFOs, delay, reverb, 16 voices
 - 30 presets, and a Random button with five characters
 - AU and VST3 for macOS (Apple silicon), VST3 for Windows and Linux, standalone everywhere
 - Works offline, free for personal, non-commercial use
 
-It works best on single notes with one clear sound. Voices and phrases are difficult. Not notarised yet; the package explains the first start.
+It works best on single notes with one clear sound. Phrases are difficult. Not notarised yet; the package explains the first start.
 
 [link]
 
@@ -70,7 +70,7 @@ It works best on single notes with one clear sound. Voices and phrases are diffi
 
 Hi [name],
 
-I am a computer engineer and musician, and I build audio software. My current project is a synthesizer plugin with a neural network inside: you give it a sound and it finds a patch that comes close. I wrote the C++ engine, the training pipeline and the measurements.
+I am a computer engineer and musician, and I build audio software. My current project is a synthesizer plugin with a neural network inside: you give it a sound and it finds a patch that comes close. [I built the C++ engine, the training pipeline and the measurements together with Claude Code.]
 
 This page shows how it works, including where it fails, and you can play the synth in the browser: [link]
 
@@ -79,4 +79,4 @@ I would be glad to talk if [team / product] could use someone who works on both 
 Best,
 Furkan Ersöz
 
-> Not: "I wrote" cümlelerini kendi payına göre düzelt. V4'ün kodu Claude Code ile birlikte yazıldı; mülakatta sorulursa hazırlıklı ol.
+> Köşeli ayraçtaki cümleyi kendi payına göre düzelt. V4'ün kodu Claude Code ile birlikte yazıldı; mülakatta sorulursa hazırlıklı ol.

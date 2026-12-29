@@ -146,6 +146,7 @@ endif()
 juce_add_plugin(SynthV4Plugin
         PRODUCT_NAME "SynthV4"
         PLUGIN_NAME "SynthV4"
+        VERSION 4.0.0
         COMPANY_NAME "SmartSynth"
         BUNDLE_ID com.smartsynth.synthv4
         PLUGIN_MANUFACTURER_CODE Smsy

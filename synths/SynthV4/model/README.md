@@ -17,18 +17,18 @@ Mean log-mel distance in dB, lower is better. The full tables are in [ml/results
 
 | Test | Found | Baseline |
 | --- | --- | --- |
-| 1000 unseen clips of the synth | 4.75 (median 3.98) | 4.65 (4.27): nearest of the 300,000 training clips |
+| 1000 unseen clips of the synth, true note given | 4.75 (median 3.98) | 4.65 (4.27): nearest of the 300,000 training clips |
 | 8 recordings from Freesound | 6.27 | 8.29: best of 16 random patches |
 | 200 notes of the NSynth test set | 6.39 | 10.10: best of 16 random patches |
 
 ## Limits
 
 - One note of one sound. Phrases, chords, mixes and speech are outside of the training data.
-- Trained without noise, room or microphone colour, so recordings are harder than synth sounds. NSynth's vocal notes average 14.2 dB.
-- It depends on the note it is given. The plugin's pitch detector named the right note for 3 of 20 NSynth flutes.
-- Coarse tuning, the quieter oscillator and the second LFO are mostly not recovered.
+- Trained without noise, room or microphone colour, so recordings are harder than synth sounds. NSynth's vocal notes (19 of 20 from one synthetic voice) average 14.2 dB.
+- It depends on the note it is given. The plugin's pitch detector named the right note for 132 of 200 NSynth notes, but only 3 of 20 flutes.
+- Coarse tuning, oscillator A's position, warp and fine tuning, the filter's resonance and drive, the quieter oscillator and the second LFO are mostly not recovered.
 - Validation loss rises after step 86,000: more steps on the same data do not help.
-- The parameters only mean something in SynthV4 with engine `v4-engine-1.0`.
+- The parameters only mean something in SynthV4 with the engine of commit `5d36a22` or a later one that sounds the same.
 
 ## Use
 

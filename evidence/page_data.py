@@ -56,12 +56,17 @@ def ffmpeg(raw, channels, target, gain, extra=()):
                    input=raw.astype("<f4").tobytes(), check=True)
 
 
-def level(x):
-    """One factor, for -18 LUFS with true peaks below -1 dBFS."""
+def level(*sounds):
+    """A gain for each sound: all of them equally loud, at -18 LUFS or as near to it as -1 dBFS true peak allows."""
+    found = [loudness(x) for x in sounds]
+    shared = min(min(-18, loud - 1 - peak) for loud, peak in found)
+    return [shared - loud if loud > -70 else -1 - peak for loud, peak in found]
+
+
+def loudness(x):
     text = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", "loudnorm=print_format=json", "-f", "null", "-"], input=x.astype("<f4").tobytes(), capture_output=True).stderr.decode()
     found = json.JSONDecoder().raw_decode(text[text.rindex("{"):])[0]
-    loud, peak = float(found["input_i"]), float(found["input_tp"])
-    return min(-18 - loud, -1 - peak) if loud > -70 else -1 - peak
+    return float(found["input_i"]), float(found["input_tp"])
 
 
 STOPS = np.array([[17, 17, 17], [16, 52, 92], [36, 104, 187], [90, 160, 235], [190, 220, 250], [255, 255, 255]], float)
@@ -92,7 +97,7 @@ for group in ("real", "own", "nsynth"):
         s = sounds[i]
         key = f"{group}-{s['id'].split('_nota')[0] if group == 'own' else s['id']}"
         result = render([s["values"]], [s["note"]], [s["seconds"]], [1])[0][0, 0].astype(np.float32) / 32768
-        jobs += [(key + "-target", np.array(heard[i])), (key + "-result", result)]
+        jobs.append((key, np.array(heard[i]), result))
         entry = {"group": group, "key": key, "rank": rank, "db": round(s["found"], 2), "random_best": round(s["random_best"], 2), "note": s["note"], "detected": s["detected"]}
         if group == "real":
             entry.update({k: v for k, v in FREESOUND[s["id"]].items() if k != "playable"})
@@ -104,9 +109,10 @@ for group in ("real", "own", "nsynth"):
 
 
 def sound(job):
-    name, x = job
-    ffmpeg(x, 1, out / "audio" / f"{name}.mp3", level(x))
-    picture(x, out / "spectrograms" / f"{name}.webp")
+    key, *pair = job
+    for name, x, gain in zip(("target", "result"), pair, level(*pair)):
+        ffmpeg(x, 1, out / "audio" / f"{key}-{name}.mp3", gain)
+        picture(x, out / "spectrograms" / f"{key}-{name}.webp")
 
 
 with ThreadPoolExecutor(4) as pool:
