@@ -8,7 +8,7 @@ namespace ssv4 {
 
 // Loudest 400 ms of a sound by ITU-R BS.1770, in LUFS.
 inline double loudest(const std::vector<float>& l, const std::vector<float>& r, double sr) {
-    constexpr double pi = 3.14159265358979323846;
+    static constexpr double pi = 3.14159265358979323846;
     struct Biquad { double b0, b1, b2, a1, a2, z1 = 0, z2 = 0; double run(double x) { const double y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; } };
     const auto shelf = [sr] {
         const double k = std::tan(pi * 1681.974450955533 / sr), q = 0.7071752369554196, vh = std::pow(10, 3.999843853973347 / 20), vb = std::pow(vh, 0.4996667741545416), a0 = 1 + k / q + k * k;

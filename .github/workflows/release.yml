@@ -60,7 +60,7 @@ jobs:
             -DSSV4_INSTALL_PLUGIN=OFF -DSSV4_PYTHON="$(python -c 'import sys; print(sys.executable.replace(chr(92), "/"))')"
 
       - name: Build
-        run: cmake --build "$BUILD" --parallel 4
+        run: cmake --build "$BUILD" --parallel 4 -- -k ${{ runner.os != 'macOS' && '0' || '' }}
 
       - name: Test
         run: |

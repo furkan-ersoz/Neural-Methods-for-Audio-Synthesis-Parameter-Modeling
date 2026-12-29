@@ -5,7 +5,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
-#if defined(__SSE__)
+#if defined(__SSE__) || defined(_M_X64)
 #include <xmmintrin.h>
 #endif
 
@@ -34,7 +34,7 @@ double loudestWindow(const std::vector<float>& x) {
 
 } // namespace
 
-#if defined(__SSE__)
+#if defined(__SSE__) || defined(_M_X64)
 NoDenormals::NoDenormals() : before_(_mm_getcsr()) { _mm_setcsr((unsigned) before_ | 0x8040u); }
 NoDenormals::~NoDenormals() { _mm_setcsr((unsigned) before_); }
 #elif defined(__aarch64__)
