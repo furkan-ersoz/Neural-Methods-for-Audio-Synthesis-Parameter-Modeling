@@ -1,0 +1,18 @@
+Neuroscillator (SynthV4) for macOS, Apple Silicon, macOS 14 or newer
+
+1. Copy the plugin you need (your DAW shows it as "SynthV4", company "SmartSynth"):
+     SynthV4.component  ->  ~/Library/Audio/Plug-Ins/Components     (Logic, GarageBand and other AU hosts)
+     SynthV4.vst3       ->  ~/Library/Audio/Plug-Ins/VST3           (Cubase, Ableton Live, Reaper and other VST3 hosts)
+     SynthV4.app        ->  anywhere                                (plays without a DAW)
+
+2. The files are not notarised by Apple, so macOS blocks them the first time. Remove the download mark from exactly
+   the files you copied, in Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/SynthV4.component
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/SynthV4.vst3
+   For the app you can also try to open it once, then allow it in System Settings > Privacy & Security > Open Anyway.
+   You do not need to turn off Gatekeeper.
+
+3. Rescan plugins in your DAW.
+
+Uninstall: delete the same files. Your own presets are in ~/Library/Audio/Presets/SmartSynth/SynthV4.
+Licence: free for personal, non-commercial use. See LICENSE.txt.

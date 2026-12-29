@@ -1,0 +1,122 @@
+# Builds and tests SynthV4 on every push. A tag v* also makes a release from exactly the files that were tested.
+name: Build, test, release
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS-arm64, os: macos-15 }
+          - { name: Windows-x64, os: windows-2022 }
+          - { name: Linux-x64, os: ubuntu-22.04 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy matplotlib
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb zip libasound2-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev
+
+      - name: MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G "${{ runner.os == 'macOS' && 'Unix Makefiles' || 'Ninja' }}" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DSSV4_INSTALL_PLUGIN=OFF -DSSV4_PYTHON="$(python -c 'import sys; print(sys.executable.replace(chr(92), "/"))')"
+
+      - name: Build
+        run: cmake --build build --parallel 4
+
+      - name: Test
+        run: |
+          cd build
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} ctest --output-on-failure -j 2
+
+      - name: Package and search with the packaged model
+        run: |
+          python tools/package.py build dist
+          mkdir unpacked
+          cd unpacked
+          if [ "$RUNNER_OS" = macOS ]; then ditto -x -k ../dist/*.zip .; elif [ "$RUNNER_OS" = Windows ]; then 7z x ../dist/*.zip > /dev/null; else unzip -q ../dist/*.zip; fi
+          ls -R . | head -60
+
+      - name: No outside libraries (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          for f in $(find unpacked -path '*Contents/MacOS/*' -type f -o -name '*.dylib' -type f); do otool -L "$f"; done | tee linked.txt
+          ! grep -E '/opt/homebrew|/usr/local|/Users/' linked.txt
+          for b in unpacked/*/SynthV4.*; do codesign --verify --deep --strict "$b"; done
+
+      - name: pluginval
+        run: |
+          curl -sSfL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${{ runner.os }}.zip
+          mkdir pv && cd pv && if [ "$RUNNER_OS" = Windows ]; then 7z x ../pluginval.zip > /dev/null; else unzip -q ../pluginval.zip; fi && cd ..
+          case "$RUNNER_OS" in macOS) pv=pv/pluginval.app/Contents/MacOS/pluginval ;; Windows) pv=pv/pluginval.exe ;; *) pv="xvfb-run -a pv/pluginval" ;; esac
+          $pv --strictness-level 8 --timeout-ms 300000 --verbose --validate-in-process --validate "$(ls -d unpacked/*/SynthV4.vst3)"
+
+      - name: auval (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto unpacked/*/SynthV4.component ~/Library/Audio/Plug-Ins/Components/SynthV4.component
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu SsV4 Smsy
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Neuroscillator-${{ matrix.name }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files && sha256sum *.zip > SHA256SUMS && cat SHA256SUMS && cd ..
+          gh release create "$GITHUB_REF_NAME" files/* --title "Neuroscillator ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md

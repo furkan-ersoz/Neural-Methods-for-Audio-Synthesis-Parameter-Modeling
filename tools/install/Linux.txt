@@ -1,0 +1,10 @@
+Neuroscillator (SynthV4) for Linux x64, built on Ubuntu 22.04 (glibc 2.35 or newer)
+
+1. Copy the whole folder SynthV4.vst3 to  ~/.vst3
+   (your DAW shows it as "SynthV4", company "SmartSynth").
+   Or start Standalone/SynthV4, which plays without a DAW. Keep the files in the Standalone folder together.
+
+2. Rescan plugins in your DAW.
+
+Tested by the build server, not yet in a DAW.
+Licence: free for personal, non-commercial use. See LICENSE.txt.

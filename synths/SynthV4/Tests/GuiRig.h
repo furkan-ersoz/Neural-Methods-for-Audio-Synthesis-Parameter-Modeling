@@ -1,11 +1,16 @@
 #pragma once
 #include "Gui/Editor.h"
 #include "TestFramework.h"
-#include <CoreFoundation/CoreFoundation.h>
 #include <thread>
-#include <unistd.h>
+#if JUCE_MAC
+ #include <CoreFoundation/CoreFoundation.h>
+#else
+namespace juce::detail { bool dispatchNextMessageOnSystemQueue(bool returnIfNoPendingMessages); } // what JUCE's own loop calls
+#endif
 
-#pragma clang diagnostic ignored "-Wfloat-equal"
+#if defined(__clang__)
+ #pragma clang diagnostic ignored "-Wfloat-equal"
+#endif
 
 using namespace ssv4;
 using namespace ssv4::gui;
@@ -13,7 +18,7 @@ using namespace ssv4::gui;
 namespace test_gui {
 
 struct TempFolder {
-    juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("ssv4-test-" + juce::String(getpid()), "");
+    juce::File folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("ssv4-test-" + juce::String::toHexString(juce::Random::getSystemRandom().nextInt64()), "");
     ~TempFolder() { folder.deleteRecursively(); }
 };
 
@@ -41,7 +46,14 @@ struct Rig {
         }
     }
     void settle() { for (int i = 0; i < 200 && plugin.glide().busy(); ++i) editor->refresh(now += 1.0 / 60); } // until the knobs have arrived
-    void pump(int ms) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ms / 1000.0, false); }
+    void pump(int ms) {
+#if JUCE_MAC
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, ms / 1000.0, false);
+#else
+        for (const auto end = juce::Time::getMillisecondCounterHiRes() + ms; juce::Time::getMillisecondCounterHiRes() < end;)
+            if (!juce::detail::dispatchNextMessageOnSystemQueue(true)) juce::Thread::sleep(1);
+#endif
+    }
 };
 
 inline void visit(juce::Component& c, const std::function<void(juce::Component&)>& f) {

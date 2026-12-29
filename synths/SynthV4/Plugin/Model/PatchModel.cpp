@@ -1,9 +1,10 @@
 #include "PatchModel.h"
 #include "Clip.h"
+#include "OnnxRuntime.h"
 #include "ParamCodec.h"
+#include <chrono>
 #include <cmath>
 #include <mutex>
-#include <onnxruntime_cxx_api.h>
 #include <random>
 #include <thread>
 
@@ -19,7 +20,11 @@ Ort::Session load(const Ort::Env& env, const juce::File& file, int threads) {
     options.SetInterOpNumThreads(1);
     options.AddConfigEntry("session.intra_op.allow_spinning", "0"); // waiting threads must not burn a core
     options.DisableCpuMemArena();                                    // memory goes back after a search
+#if JUCE_WINDOWS
+    return Ort::Session(env, file.getFullPathName().toWideCharPointer(), options);
+#else
     return Ort::Session(env, file.getFullPathName().toRawUTF8(), options);
+#endif
 }
 
 Ort::Value tensor(const float* data, std::vector<std::int64_t> shape) {
@@ -65,7 +70,9 @@ int PatchModel::Spec::playable(int note) const {
 }
 
 juce::File PatchModel::bundledFolder() {
-    return juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory().getSiblingFile("Resources").getChildFile("model");
+    const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+    const auto bundled = folder.getSiblingFile("Resources").getChildFile("model"); // macOS bundles and every VST3
+    return bundled.isDirectory() ? bundled : folder.getChildFile("Resources").getChildFile("model");
 }
 
 juce::String PatchModel::read(const juce::File& folder, Spec& spec) {
@@ -117,7 +124,10 @@ std::shared_ptr<PatchModel> PatchModel::open(const Spec& spec) {
     return model;
 }
 
-PatchModel::PatchModel(const Spec& spec) : spec_(spec), sessions_(std::make_unique<Sessions>(spec)) {}
+PatchModel::PatchModel(const Spec& spec) : spec_(spec) {
+    openOnnxRuntime();
+    sessions_ = std::make_unique<Sessions>(spec);
+}
 PatchModel::~PatchModel() = default;
 
 std::vector<float> PatchModel::noise(const Spec& spec, std::uint64_t seed) {

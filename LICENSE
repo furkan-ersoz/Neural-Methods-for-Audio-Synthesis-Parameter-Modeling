@@ -1,0 +1,34 @@
+Neuroscillator / SynthV4
+Copyright © 2026 Furkan Ersöz. All rights reserved.
+
+This is not an open-source licence. The source code, the trained model files, the presets, the texts and the
+built programs in this repository and its releases ("the Software") are published so that they can be read and
+tried. All rights that are not granted below are reserved.
+
+1. What you may do, free of charge
+   a. Read the source code, and build it on your own computers in order to study it.
+   b. Install and use the built programs for personal, non-commercial purposes.
+   c. Link to this repository and quote short passages with attribution.
+
+2. What needs prior written permission from the copyright holder
+   a. Any commercial use of the Software, including selling it or offering it as part of a paid product or service.
+   b. Redistributing the Software, complete or in part, in source or binary form. Please link to the original
+      release instead.
+   c. Publishing modified versions of the Software.
+   d. Putting the code or the trained model into another product, service or project.
+   e. Using the Software, its trained model or its outputs to train, fine-tune or evaluate machine-learning models
+      that are distributed or used commercially, and using the code or the model files as training data in any case.
+
+3. Third-party parts
+   Parts of the Software come from other authors and stay under their own licences, listed in
+   THIRD_PARTY_NOTICES.txt. Nothing here limits the rights those licences give you.
+
+4. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE
+   COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM THE SOFTWARE OR ITS USE.
+
+5. Ending
+   The permissions in section 1 end automatically if you break these terms.
+
+Permission requests: Furkan Ersöz, hfurkanersoz@gmail.com, https://furkanersoz.com

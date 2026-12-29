@@ -1,0 +1,15 @@
+Neuroscillator (SynthV4) for Windows x64
+
+1. Copy the whole folder SynthV4.vst3 to  C:\Program Files\Common Files\VST3
+   (your DAW shows it as "SynthV4", company "SmartSynth").
+   Or start Standalone\SynthV4.exe, which plays without a DAW. Keep the files in the Standalone folder together.
+
+2. The files are not signed, so SmartScreen may warn when you start the exe: More info > Run anyway.
+
+3. Rescan plugins in your DAW.
+
+The search needs the Microsoft Visual C++ runtime (2015-2022, x64), which most computers already have:
+https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+Tested by the build server, not yet in a DAW.
+Licence: free for personal, non-commercial use. See LICENSE.txt.

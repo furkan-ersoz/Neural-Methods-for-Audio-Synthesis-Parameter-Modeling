@@ -1,6 +1,7 @@
 #include "TestFramework.h"
 #include <cstdlib>
 #include <cstring>
+#include <new>
 
 #if defined(__APPLE__)
 #include <atomic>
@@ -33,6 +34,7 @@ std::vector<Case>& cases() { static std::vector<Case> c; return c; }
 void fail(const char* file, int line, const std::string& message) {
     ++failures;
     const char* base = std::strrchr(file, '/');
+    if (base == nullptr) base = std::strrchr(file, '\\');
     std::printf("    FAIL %s:%d  %s\n", base ? base + 1 : file, line, message.c_str());
 }
 
@@ -52,8 +54,13 @@ static void* seen(void* p) {
 }
 AllocationCounter::AllocationCounter() { allocations = 0; counting = true; }
 AllocationCounter::~AllocationCounter() { counting = false; }
-#else
-#error "AllocationCounter needs macOS or glibc"
+#else // operator new and delete only
+static void* seen(void* p) {
+    if (counting) ++allocations;
+    return p;
+}
+AllocationCounter::AllocationCounter() { allocations = 0; counting = true; }
+AllocationCounter::~AllocationCounter() { counting = false; }
 #endif
 int AllocationCounter::count() const { return allocations; }
 
@@ -72,6 +79,13 @@ int posix_memalign(void** out, std::size_t align, std::size_t n) noexcept {
 }
 void free(void* p) noexcept { __libc_free(test::seen(p)); }
 }
+#elif !defined(__APPLE__)
+void* operator new(std::size_t n) {
+    if (void* p = test::seen(std::malloc(n > 0 ? n : 1))) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(test::seen(p)); }
+void operator delete(void* p, std::size_t) noexcept { std::free(test::seen(p)); }
 #endif
 
 int main(int argc, char** argv) {
