@@ -21,15 +21,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS-arm64, os: macos-15 }
-          - { name: Windows-x64, os: windows-2022 }
-          - { name: Linux-x64, os: ubuntu-22.04 }
+          - { name: macOS-arm64, os: macos-15, build: build }
+          - { name: Windows-x64, os: windows-2022, build: 'D:/b' } # JUCE's nested build needs a short path
+          - { name: Linux-x64, os: ubuntu-22.04, build: build }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
       run:
         shell: bash
+    env:
+      BUILD: ${{ matrix.build }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,21 +55,21 @@ jobs:
 
       - name: Configure
         run: |
-          cmake -S . -B build -G "${{ runner.os == 'macOS' && 'Unix Makefiles' || 'Ninja' }}" -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B "$BUILD" -G "${{ runner.os == 'macOS' && 'Unix Makefiles' || 'Ninja' }}" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DSSV4_INSTALL_PLUGIN=OFF -DSSV4_PYTHON="$(python -c 'import sys; print(sys.executable.replace(chr(92), "/"))')"
 
       - name: Build
-        run: cmake --build build --parallel 4
+        run: cmake --build "$BUILD" --parallel 4
 
       - name: Test
         run: |
-          cd build
+          cd "$BUILD"
           ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} ctest --output-on-failure -j 2
 
       - name: Package and search with the packaged model
         run: |
-          python tools/package.py build dist
+          python tools/package.py "$BUILD" dist
           mkdir unpacked
           cd unpacked
           if [ "$RUNNER_OS" = macOS ]; then ditto -x -k ../dist/*.zip .; elif [ "$RUNNER_OS" = Windows ]; then 7z x ../dist/*.zip > /dev/null; else unzip -q ../dist/*.zip; fi

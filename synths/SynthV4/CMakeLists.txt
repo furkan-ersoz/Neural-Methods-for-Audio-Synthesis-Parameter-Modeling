@@ -1,5 +1,6 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 enable_testing()
+set(CMAKE_POSITION_INDEPENDENT_CODE ON) # the engine goes into a shared library
 
 # ─── Derleyici ayarları ─────────────────────────────────────────────────────
 # Debug motoru da hızlı derlenir: -O0 cannot play ten voices in real time.
@@ -223,7 +224,16 @@ target_link_libraries(SynthV4Match PRIVATE SynthV4Plugin SynthV4Clip)
 target_include_directories(SynthV4Match PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,INCLUDE_DIRECTORIES>)
 target_compile_definitions(SynthV4Match PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,COMPILE_DEFINITIONS>)
 ssv4_test(SynthV4Match)
-foreach(program SynthV4PluginTests SynthV4Match)
+set(SSV4_SEARCH_PROGRAMS SynthV4PluginTests SynthV4Match)
+if(APPLE)
+    add_executable(SynthV4Realtime Tests/RealtimeTrace.cpp)
+    target_link_libraries(SynthV4Realtime PRIVATE SynthV4Plugin)
+    target_include_directories(SynthV4Realtime PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(SynthV4Realtime PRIVATE $<TARGET_PROPERTY:SynthV4Plugin,COMPILE_DEFINITIONS>)
+    ssv4_test(SynthV4Realtime)
+    list(APPEND SSV4_SEARCH_PROGRAMS SynthV4Realtime)
+endif()
+foreach(program ${SSV4_SEARCH_PROGRAMS})
     add_custom_command(TARGET ${program} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SSV4_ONNX_RUNTIME} $<TARGET_FILE_DIR:${program}>/${SSV4_RUNTIME_NAME} VERBATIM)
 endforeach()
 

@@ -439,6 +439,7 @@ TEST(Gui, randomGlideGivesWay) {
     CHECK(!glide.busy() && !rig.plugin.presets().modified());
 }
 
+#if JUCE_MAC
 TEST(Device, aNewPatchNeverBlocksTheWindow) {
     Rig rig;
     rig.editor->setVisible(true);
@@ -496,6 +497,7 @@ TEST(Device, aNewPatchNeverBlocksTheWindow) {
     CFRunLoopObserverInvalidate(observer);
     CFRelease(observer);
 }
+#endif
 
 TEST(Gui, presetsLoadStepSaveAndSurviveTheHost) {
     Rig rig;
