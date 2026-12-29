@@ -16,6 +16,7 @@ function(ssv4_test target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /utf-8)
         target_compile_definitions(${target} PRIVATE _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+        target_link_options(${target} PRIVATE /STACK:8388608) # as large as elsewhere: the tests put a whole processor on it
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra $<$<CONFIG:Release>:-O3>)
     endif()

@@ -5,8 +5,8 @@
 // threads. The editor is refreshed and painted 30 times a second on the main thread. "play" only plays chords, "search"
 // also searches for TARGET over and over, "heavy" does that with 16 voices of the factory preset that costs most.
 // The audio thread writes into memory that was allocated before it started. OUT.json holds every block, OUT.f32 the
-// stereo sound; "film" also writes every painted frame to OUT.bgra. "bare" keeps only the block times, which shows what
-// the tracing itself costs. macOS only.
+// stereo sound; "film" searches once and also writes every painted frame to OUT.bgra. "bare" keeps only the block times,
+// which shows what the tracing itself costs. macOS only.
 #include "GuiRig.h"
 #include <chrono>
 #include <fstream>
@@ -207,7 +207,7 @@ int main(int argc, char** argv) {
             const auto& r = *plugin.match().result();
             auto& s = searches.back();
             s = {s.asked, at, r.found.took.encoder, r.found.took.steps, r.found.took.play, r.found.took.distance, r.found.candidates[r.found.best].db, r.note};
-            askAt = at + 2.0;
+            askAt = film ? 1e9 : at + 2.0;
             if (heavy) plugin.presets().load(preset);
         }
         if (at >= askAt && !flow.running()) {

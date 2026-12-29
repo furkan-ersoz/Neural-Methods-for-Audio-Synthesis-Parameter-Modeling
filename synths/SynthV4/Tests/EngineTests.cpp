@@ -11,8 +11,13 @@ TEST(Engine, allocationCounterSeesMalloc) {
     int seen = 0;
     {
         test::AllocationCounter counter;
+#if defined(_WIN32) // there the counter only sees operator new and delete
+        void* volatile p = ::operator new(64);
+        ::operator delete(p);
+#else
         void* volatile p = std::malloc(64);
         std::free(p);
+#endif
         seen = counter.count();
     }
     CHECK(seen >= 2);
