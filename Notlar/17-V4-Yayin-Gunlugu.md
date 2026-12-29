@@ -93,3 +93,9 @@ Yazıları yazmamış ayrı bir ajan sayfayı, README'yi, model kartını, rapor
 - Hiçbir platform DAW'da denenmedi; bu artık macOS satırında da yazıyor.
 - Plugin kendini 0.1.0 diye tanıtıyordu, `VERSION 4.0.0` verildi. Ad, bundle ID ve plugin kodu aynı.
 - "Kendi yazdığım motor" gibi cümleler tarafsız yazıldı. V4'ün Claude Code ile yazıldığını sayfada söyleyip söylememek Furkan'ın kararı.
+
+## Yayın
+
+- `v4-release` (`3d7381f`) üç platformda yeşil, `main` ileri sarıldı, `v4.0.0` etiketlendi.
+- Paketler herkese açık adresten indirildi, `SHA256SUMS` ile karşılaştırıldı. Mac paketi kuruldu: `auval` SUCCEEDED, pluginval 8. düzey SUCCESS, sürüm 4.0.0.
+- Site `446b467` ile yayında. 390, 768 ve 1440 px'te taşma ve konsol hatası yok; bütün oynatıcılar canlı sayfada denendi.
